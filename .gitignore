@@ -1,0 +1,31 @@
+# 运行环境
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 数据库与密钥（绝对不能提交）
+chatbox.db
+chatbox.db-shm
+chatbox.db-wal
+*.db
+*.db-shm
+*.db-wal
+secret.key
+*.key
+*.pem
+
+# 上传的文件实体
+uploads/
+mnt/
+
+# 备份与日志
+backup-*/
+*.log
+*.bak
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/
