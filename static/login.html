@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#151515">
+    <title>登录 · ChatBox</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+    <link rel="manifest" href="/static/manifest.json">
+    <style>
+        :root {
+            --bg: #e9e7e2;
+            --surface: #f8f7f4;
+            --ink: #151515;
+            --muted: #77756f;
+            --line: #d7d4cd;
+            --line-strong: #bcb8ae;
+            --accent: #e8ff61;
+            --danger: #e15b4a;
+            --success: #3f7a35;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 24px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink);
+            background:
+                linear-gradient(rgba(21, 21, 21, .035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(21, 21, 21, .035) 1px, transparent 1px),
+                var(--bg);
+            background-size: 32px 32px;
+            font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            letter-spacing: -0.01em;
+        }
+
+        .card {
+            width: min(100%, 460px);
+            background: var(--surface);
+            border: 1px solid #242424;
+            box-shadow: 0 18px 50px rgba(20, 20, 18, .10);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 20px;
+            background: var(--ink);
+            color: #fff;
+            border-bottom: 1px solid #000;
+        }
+
+        .brand {
+            display: flex;
+            align-items: baseline;
+            gap: 9px;
+        }
+
+        .brand h1 {
+            font-size: 17px;
+            font-weight: 760;
+            letter-spacing: -.03em;
+        }
+
+        .brand span {
+            font-size: 9.5px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .45);
+        }
+
+        .secure {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            color: rgba(255, 255, 255, .55);
+        }
+
+        main {
+            padding: 26px 22px 22px;
+        }
+
+        .kicker {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            font-size: 21px;
+            font-weight: 760;
+            letter-spacing: -.03em;
+            margin-bottom: 4px;
+        }
+
+        .sub {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 16px;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 18px;
+        }
+
+        .tab {
+            appearance: none;
+            border: 0;
+            background: none;
+            padding: 9px 0;
+            margin-bottom: -1px;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            color: var(--ink);
+            border-bottom-color: var(--ink);
+        }
+
+        label.field-label {
+            display: block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .12em;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        input[type=text],
+        input[type=password] {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--line-strong);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input[type=text]:focus,
+        input[type=password]:focus {
+            border-color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(21, 21, 21, .08);
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .check input {
+            width: 14px;
+            height: 14px;
+            accent-color: #151515;
+            cursor: pointer;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            color: var(--muted);
+        }
+
+        button.primary {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--ink);
+            border-radius: 6px;
+            background: var(--accent);
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+
+        button.primary:hover {
+            background: #dcf24f;
+        }
+
+        button.primary:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .msg {
+            margin-top: 13px;
+            min-height: 17px;
+            font-size: 12.5px;
+            color: var(--danger);
+        }
+
+        .msg.ok {
+            color: var(--success);
+        }
+
+        .foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .foot a {
+            color: var(--ink);
+            font-weight: 700;
+            text-decoration: none;
+            border-bottom: 1px solid var(--ink);
+            padding-bottom: 1px;
+        }
+
+        .pins {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .pins input {
+            flex: 1;
+            height: 58px;
+            text-align: center;
+            border: 1px solid var(--line-strong);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 24px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .pins input:focus {
+            border-color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(21, 21, 21, .08);
+        }
+
+        .hint {
+            margin-bottom: 16px;
+            font-size: 11.5px;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 420px) {
+            .card-header {
+                padding: 13px 16px;
+            }
+
+            main {
+                padding: 22px 16px 18px;
+            }
+
+            .pins input {
+                height: 52px;
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="card-header">
+            <div class="brand">
+                <h1>ChatBox</h1><span>Local transfer</span>
+            </div>
+            <div class="secure">SECURE</div>
+        </div>
+
+        <main>
+            <div class="kicker">ACCESS / LOGIN</div>
+            <h2 id="pageTitle">输入账号</h2>
+            <div class="sub" id="pageSub">登录后 30 天免密码</div>
+
+            <div class="tabs">
+                <button class="tab active" data-mode="pwd" type="button">账号密码</button>
+                <button class="tab" data-mode="pair" type="button">配对码</button>
+            </div>
+
+            <form id="pwdForm" autocomplete="on">
+                <label class="field-label" for="username">USERNAME</label>
+                <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none"
+                    spellcheck="false" required>
+
+                <label class="field-label" for="password">PASSWORD</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+                <div class="row">
+                    <label class="check"><input type="checkbox" id="remember" checked>记住我</label>
+                    <span class="mono">30 DAYS</span>
+                </div>
+
+                <button class="primary" type="submit">登 录</button>
+            </form>
+
+            <form id="pairForm" hidden>
+                <label class="field-label">PAIR CODE</label>
+                <div class="pins" id="pins">
+                    <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code">
+                    <input type="text" inputmode="numeric" maxlength="1">
+                    <input type="text" inputmode="numeric" maxlength="1">
+                    <input type="text" inputmode="numeric" maxlength="1">
+                </div>
+                <div class="hint">在已登录的手机或电脑上打开右上角账号菜单，点「生成配对码」，把看到的 4 位数字填进来。有效期 2 分钟。</div>
+                <button class="primary" type="submit">配 对</button>
+            </form>
+
+            <div class="msg" id="msg"></div>
+
+            <div class="foot">
+                <span>还没有账号？</span>
+                <a href="/register">创建一个</a>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            var pwdForm = document.getElementById('pwdForm');
+            var pairForm = document.getElementById('pairForm');
+            var msg = document.getElementById('msg');
+            var tabs = document.querySelectorAll('.tab');
+            var pageTitle = document.getElementById('pageTitle');
+            var pageSub = document.getElementById('pageSub');
+            var pins = Array.prototype.slice.call(document.querySelectorAll('#pins input'));
+            var submitBtn = pwdForm.querySelector('button.primary');
+
+            function nextUrl() {
+                var q = new URLSearchParams(location.search).get('next') || '/';
+                if (q.charAt(0) !== '/' || q.charAt(1) === '/') return '/';
+                return q;
+            }
+
+            function setMsg(text, ok) {
+                msg.textContent = text || '';
+                msg.className = 'msg' + (ok ? ' ok' : '');
+            }
+
+            function switchMode(mode) {
+                tabs.forEach(function (t) {
+                    t.classList.toggle('active', t.dataset.mode === mode);
+                });
+                var isPair = mode === 'pair';
+                pwdForm.hidden = isPair;
+                pairForm.hidden = !isPair;
+                pageTitle.textContent = isPair ? '输入配对码' : '输入账号';
+                pageSub.textContent = isPair ? '4 位数字，用完即失效' : '登录后 30 天免密码';
+                setMsg('');
+                if (isPair) pins[0].focus();
+            }
+
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () { switchMode(t.dataset.mode); });
+            });
+
+            // 配对码输入：自动跳格 / 退格回退 / 整段粘贴
+            pins.forEach(function (input, i) {
+                input.addEventListener('input', function () {
+                    input.value = input.value.replace(/\D/g, '').slice(0, 1);
+                    if (input.value && i < pins.length - 1) pins[i + 1].focus();
+                    if (pins.every(function (p) { return p.value; })) {
+                        pairForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                    }
+                });
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Backspace' && !input.value && i > 0) {
+                        pins[i - 1].focus();
+                        pins[i - 1].value = '';
+                        e.preventDefault();
+                    }
+                });
+                input.addEventListener('paste', function (e) {
+                    var text = (e.clipboardData || window.clipboardData).getData('text') || '';
+                    var digits = text.replace(/\D/g, '').slice(0, 4);
+                    if (!digits) return;
+                    e.preventDefault();
+                    for (var k = 0; k < pins.length; k++) pins[k].value = digits[k] || '';
+                    if (digits.length === 4) {
+                        pairForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                    } else {
+                        pins[Math.min(digits.length, 3)].focus();
+                    }
+                });
+            });
+
+            pwdForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var username = document.getElementById('username').value.trim();
+                var password = document.getElementById('password').value;
+                if (!username || !password) {
+                    setMsg('先把账号和密码填上');
+                    return;
+                }
+                submitBtn.disabled = true;
+                setMsg('登录中…', true);
+                fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password,
+                        remember: document.getElementById('remember').checked
+                    })
+                })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (res.ok && res.j.ok) {
+                            setMsg('登录成功，正在进入…', true);
+                            location.replace(nextUrl());
+                        } else {
+                            setMsg((res.j && res.j.error) || '登录失败');
+                            submitBtn.disabled = false;
+                        }
+                    })
+                    .catch(function () {
+                        setMsg('网络错误，检查是否连的是家里 WiFi');
+                        submitBtn.disabled = false;
+                    });
+            });
+
+            pairForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var code = pins.map(function (p) { return p.value; }).join('');
+                if (code.length !== 4) {
+                    setMsg('配对码是 4 位数字');
+                    return;
+                }
+                setMsg('核对中…', true);
+                fetch('/api/auth/pair-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code })
+                })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (res.ok && res.j.ok) {
+                            setMsg('配对成功，正在进入…', true);
+                            location.replace(nextUrl());
+                        } else {
+                            setMsg((res.j && res.j.error) || '配对失败');
+                            pins.forEach(function (p) { p.value = ''; });
+                            pins[0].focus();
+                        }
+                    })
+                    .catch(function () {
+                        setMsg('网络错误，检查是否连的是家里 WiFi');
+                    });
+            });
+
+            document.getElementById('username').focus();
+        })();
+    </script>
+</body>
+
+</html>
