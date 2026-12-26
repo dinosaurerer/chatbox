@@ -545,7 +545,7 @@
         }
 
         .message-time {
-            margin-top: 6px;
+            margin-top: 0;
             padding-left: 4px;
             text-align: left;
             font-size: 9px;
@@ -554,10 +554,23 @@
             letter-spacing: .03em;
         }
 
-        .msg-delete {
+        /* 消息操作按钮组：桌面悬停浮在右上角，手机端沉到时间行右侧，都不压正文 */
+        .msg-actions {
+            display: flex;
+            gap: 4px;
             position: absolute;
             top: 6px;
             right: 6px;
+            z-index: 3;
+            opacity: 0;
+            transition: opacity .15s ease;
+        }
+
+        .message:hover .msg-actions {
+            opacity: 1;
+        }
+
+        .msg-actions button {
             width: 22px;
             height: 22px;
             display: grid;
@@ -565,81 +578,34 @@
             border: 1px solid var(--line-strong);
             background: var(--surface-strong);
             color: var(--muted);
-            font-size: 13px;
+            font-size: 12px;
             line-height: 1;
             cursor: pointer;
-            opacity: 0;
-            transition: opacity .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
-            z-index: 3;
+            transition: color .15s ease, border-color .15s ease, background .15s ease;
         }
 
-        .message:hover .msg-delete {
-            opacity: 1;
+        .msg-actions button:hover {
+            color: var(--ink);
+            background: var(--accent);
+            border-color: var(--ink);
         }
 
-        .msg-delete:hover {
+        .msg-actions .msg-delete {
+            font-size: 13px;
+        }
+
+        .msg-actions .msg-delete:hover {
             color: #fff;
             background: var(--danger);
             border-color: var(--danger);
         }
 
-        .msg-share {
-            position: absolute;
-            top: 6px;
-            right: 32px;
-            width: 22px;
-            height: 22px;
-            display: grid;
-            place-items: center;
-            border: 1px solid var(--line-strong);
-            background: var(--surface-strong);
-            color: var(--muted);
-            font-size: 12px;
-            line-height: 1;
-            cursor: pointer;
-            opacity: 0;
-            transition: opacity .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
-            z-index: 3;
-        }
-
-        .message:hover .msg-share {
-            opacity: 1;
-        }
-
-        .msg-share:hover {
-            color: var(--ink);
-            background: var(--accent);
-            border-color: var(--ink);
-        }
-
-        /* 单条切换公开 / 私有（仅管理员可见） */
-        .msg-vis-toggle {
-            position: absolute;
-            top: 6px;
-            right: 58px;
-            width: 22px;
-            height: 22px;
-            display: grid;
-            place-items: center;
-            border: 1px solid var(--line-strong);
-            background: var(--surface-strong);
-            color: var(--muted);
-            font-size: 12px;
-            line-height: 1;
-            cursor: pointer;
-            opacity: 0;
-            transition: opacity .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
-            z-index: 3;
-        }
-
-        .message:hover .msg-vis-toggle {
-            opacity: 1;
-        }
-
-        .msg-vis-toggle:hover {
-            color: var(--ink);
-            background: var(--accent);
-            border-color: var(--ink);
+        /* 时间行与操作组的容器：操作组绝对定位，所以平时不占位 */
+        .msg-foot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
         }
 
         /* 批量选择模式 */
@@ -1498,11 +1464,30 @@
                 font-size: 24px;
             }
 
-            /* 触屏没有 hover，操作按钮常驻 */
-            .msg-share,
-            .msg-vis-toggle,
-            .msg-delete {
+            /* 触屏没有 hover：操作组沉到消息底部，时间行左侧、按钮右侧，绝不压正文 */
+            .msg-actions {
+                position: static;
                 opacity: 1;
+                margin-left: auto;
+            }
+
+            .msg-actions button {
+                width: 20px;
+                height: 20px;
+                font-size: 11px;
+            }
+
+            .msg-foot {
+                min-height: 20px;
+                gap: 6px;
+            }
+
+            .message-time {
+                flex: 0 1 auto;
+                min-width: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
         }
     </style>
@@ -2019,8 +2004,14 @@
                 msgDiv.appendChild(a);
             }
 
+            // 操作按钮统一放进 .msg-actions：桌面浮在右上，手机落到时间行右侧
+            let actions = null;
+
             // 分享按钮：所有消息都有（私有消息生成链接后对方才能看到）
             if (msg.id !== undefined && msg.id !== null) {
+                actions = document.createElement('div');
+                actions.className = 'msg-actions';
+
                 const shareBtn = document.createElement('button');
                 shareBtn.className = 'msg-share';
                 shareBtn.textContent = '↗';
@@ -2030,7 +2021,7 @@
                     e.preventDefault();
                     openShareModal(msg);
                 });
-                msgDiv.appendChild(shareBtn);
+                actions.appendChild(shareBtn);
 
                 // 管理员：单条切换公开 / 私有
                 if (ME.is_admin) {
@@ -2043,7 +2034,7 @@
                         e.preventDefault();
                         toggleOneVisibility(msg, msgDiv);
                     });
-                    msgDiv.appendChild(visToggle);
+                    actions.appendChild(visToggle);
                 }
 
                 // 删除：只有管理员能操作，普通成员看不到这个按钮
@@ -2056,7 +2047,7 @@
                         e.stopPropagation();
                         deleteMessage(msg, msgDiv);
                     });
-                    msgDiv.appendChild(delBtn);
+                    actions.appendChild(delBtn);
                 }
             }
 
@@ -2066,7 +2057,12 @@
                 ? '' : String(msg.user_id);
             msgDiv.dataset.rawtime = msg.time || '';
 
-            msgDiv.appendChild(timeDiv);
+            const foot = document.createElement('div');
+            foot.className = 'msg-foot';
+            foot.appendChild(timeDiv);
+            if (actions) foot.appendChild(actions);
+            msgDiv.appendChild(foot);
+
             applyVisibility(msgDiv, msg.visibility || 'public');
             return msgDiv;
         }
@@ -2651,6 +2647,8 @@
             // 批量模式下点消息即勾选；capture 阶段拦掉图片灯箱和文件链接
             messagesContainer.addEventListener('click', function (e) {
                 if (!bulkOn) return;
+                // 点在操作按钮组上时不勾选，交给按钮自己处理
+                if (e.target.closest && e.target.closest('.msg-actions')) return;
                 const el = e.target.closest ? e.target.closest('.message') : null;
                 if (!el) return;
                 e.preventDefault();
