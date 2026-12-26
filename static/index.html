@@ -1,0 +1,2950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#151515">
+    <title>ChatBox - 文件传输助手</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+    <link rel="manifest" href="/static/manifest.json">
+    <style>
+        :root {
+            --bg: #e9e7e2;
+            --surface: #f8f7f4;
+            --surface-strong: #ffffff;
+            --ink: #151515;
+            --muted: #77756f;
+            --line: #d7d4cd;
+            --line-strong: #bcb8ae;
+            --accent: #e8ff61;
+            --accent-ink: #151515;
+            --success: #79c36a;
+            --danger: #e15b4a;
+            --warning: #e2a33d;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --shadow: 0 18px 50px rgba(20, 20, 18, 0.10);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--ink);
+            background:
+                linear-gradient(rgba(21, 21, 21, .035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(21, 21, 21, .035) 1px, transparent 1px),
+                var(--bg);
+            background-size: 32px 32px;
+            font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            letter-spacing: -0.01em;
+        }
+
+        .container {
+            width: min(100%, 980px);
+            height: min(900px, calc(100vh - 56px));
+            min-height: 620px;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            overflow: hidden;
+            background: var(--surface);
+            border: 1px solid #242424;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        .container::before {
+            content: "CHAT / TRANSFER";
+            position: absolute;
+            left: 18px;
+            top: 70px;
+            z-index: 2;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .14em;
+            color: rgba(21, 21, 21, .22);
+            pointer-events: none;
+        }
+
+        header {
+            min-height: 78px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 20px;
+            padding: 0 22px;
+            background: var(--ink);
+            color: #fff;
+            border-bottom: 1px solid #000;
+        }
+
+        .brand {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        header h1 {
+            font-size: 18px;
+            line-height: 1;
+            font-weight: 760;
+            letter-spacing: -.03em;
+        }
+
+        .brand-sub {
+            color: rgba(255, 255, 255, .45);
+            font-size: 10px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .header-center {
+            justify-self: center;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: rgba(255, 255, 255, .55);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .sys-item {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .sys-label {
+            opacity: .55;
+            font-weight: 700;
+        }
+
+        .sys-value {
+            color: rgba(255, 255, 255, .92);
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: .02em;
+        }
+
+        .sys-sep {
+            opacity: .35;
+            font-weight: 700;
+        }
+
+        .header-right {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, .74);
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, .07);
+            animation: pulse 2.4s ease-in-out infinite;
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+        }
+
+        .status-dot.disconnected {
+            background: var(--danger);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(.82);
+                opacity: .62;
+            }
+        }
+
+        .btn-clear {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, .20);
+            background: transparent;
+            color: rgba(255, 255, 255, .86);
+            padding: 8px 11px;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            cursor: pointer;
+            transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+        }
+
+        .btn-clear:hover {
+            background: #fff;
+            color: var(--ink);
+            border-color: #fff;
+        }
+
+        .btn-clear:active {
+            transform: translateY(1px);
+        }
+
+        .btn-search {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, .20);
+            background: transparent;
+            color: rgba(255, 255, 255, .86);
+            padding: 8px 11px;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            cursor: pointer;
+            transition: background .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .btn-search:hover {
+            background: #fff;
+            color: var(--ink);
+            border-color: #fff;
+        }
+
+        .btn-search.active {
+            background: var(--accent);
+            color: var(--ink);
+            border-color: var(--accent);
+        }
+
+        .chat-container {
+            min-height: 0;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            position: relative;
+        }
+
+        .messages {
+            min-height: 0;
+            overflow-y: auto;
+            padding: 28px 58px 30px 72px;
+            background: var(--surface);
+            scroll-behavior: smooth;
+            overscroll-behavior: contain;
+        }
+
+        .welcome-message {
+            min-height: 100%;
+            display: grid;
+            place-content: center;
+            gap: 10px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+            letter-spacing: .01em;
+        }
+
+        .welcome-message::before {
+            content: "01";
+            display: block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            letter-spacing: .15em;
+            color: var(--ink);
+        }
+
+        .message {
+            width: fit-content;
+            max-width: min(78%, 680px);
+            margin-bottom: 14px;
+            padding: 0;
+            position: relative;
+            animation: riseIn .28s cubic-bezier(.22, .7, .25, 1) both;
+        }
+
+        .message:last-child {
+            margin-bottom: 0;
+        }
+
+        /* 私有消息：左侧 3px 换成荧光黄绿，沿用站内 3px 硬边框的语言 */
+        .message-private.message-text {
+            border-left-color: var(--accent);
+        }
+
+        .message-private.message-image {
+            border-left: 3px solid var(--accent);
+        }
+
+        .message-private.message-file .file-link {
+            border-left: 3px solid var(--accent);
+        }
+
+        @keyframes riseIn {
+            from {
+                opacity: 0;
+                transform: translateY(7px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-text {
+            position: relative;
+            padding: 14px 16px 12px;
+            background: var(--surface-strong);
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--ink);
+            white-space: pre-wrap;
+            word-break: break-word;
+            box-shadow: 3px 3px 0 rgba(21, 21, 21, .04);
+        }
+
+        .message-text::before,
+        .message-file::before,
+        .message-image::before {
+            content: "MESSAGE";
+            display: block;
+            margin-bottom: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .14em;
+            color: #9b978e;
+        }
+
+        .message-image {
+            background: var(--surface-strong);
+            border: 1px solid var(--line);
+            padding: 10px;
+        }
+
+        .message-image::before {
+            content: "IMAGE";
+            padding: 0 2px;
+        }
+
+        .message-image img {
+            display: block;
+            width: auto;
+            max-width: 360px;
+            max-height: 320px;
+            border-radius: 2px;
+            cursor: zoom-in;
+            transition: transform .25s ease, filter .25s ease;
+        }
+
+        .message-image img:hover {
+            transform: scale(1.008);
+            filter: contrast(1.02);
+        }
+
+        .message-image .file-name {
+            margin-top: 8px;
+            padding: 0 2px;
+            font-size: 10px;
+            color: var(--muted);
+            word-break: break-all;
+        }
+
+        .message-file {
+            width: min(430px, 100%);
+        }
+
+        .message-file::before {
+            content: "FILE";
+        }
+
+        .file-link {
+            display: grid;
+            grid-template-columns: 40px 1fr auto;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            color: var(--ink);
+            text-decoration: none;
+            background: var(--surface-strong);
+            border: 1px solid var(--line);
+            transition: transform .18s ease, border-color .18s ease, background .18s ease;
+        }
+
+        .file-link:hover {
+            border-color: var(--line-strong);
+            transform: translateX(3px);
+            background: #fff;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--ink);
+            background: var(--accent);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .file-icon.pdf {
+            background: #ffd6d6;
+            color: #8b1a1a;
+            border-color: #8b1a1a;
+        }
+
+        .file-icon.doc {
+            background: #d6e4ff;
+            color: #1a3a8b;
+            border-color: #1a3a8b;
+        }
+
+        .file-icon.xls {
+            background: #d6f5d6;
+            color: #1a6b1a;
+            border-color: #1a6b1a;
+        }
+
+        .file-icon.ppt {
+            background: #ffe4d6;
+            color: #8b4a1a;
+            border-color: #8b4a1a;
+        }
+
+        .file-icon.zip {
+            background: #fff0c4;
+            color: #6b501a;
+            border-color: #6b501a;
+        }
+
+        .file-icon.vid {
+            background: #e8d6ff;
+            color: #4a1a8b;
+            border-color: #4a1a8b;
+        }
+
+        .file-icon.aud {
+            background: #ffd6f0;
+            color: #8b1a6b;
+            border-color: #8b1a6b;
+        }
+
+        .file-icon.img {
+            background: #d6f5ff;
+            color: #1a6b8b;
+            border-color: #1a6b8b;
+        }
+
+        .file-icon.txt {
+            background: #e8e6e0;
+            color: #555;
+            border-color: #555;
+        }
+
+        .file-info {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .file-name {
+            font-size: 13px;
+            line-height: 1.35;
+            word-break: break-all;
+        }
+
+        .file-size {
+            font-size: 10px;
+            color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .download-icon {
+            font-size: 15px;
+            opacity: .58;
+        }
+
+        .message-uploading {
+            max-width: 430px;
+            padding: 11px 12px;
+            background: #fff7df;
+            border: 1px solid #e4cc83;
+            color: #765a19;
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .message-uploading::before {
+            content: "UPLOAD";
+            display: block;
+            margin-bottom: 6px;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            opacity: .6;
+        }
+
+        .upload-filename {
+            display: block;
+            margin-bottom: 8px;
+            word-break: break-all;
+            font-size: 11px;
+        }
+
+        .upload-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(118, 90, 25, 0.15);
+            border: 1px solid rgba(118, 90, 25, 0.3);
+            overflow: hidden;
+        }
+
+        .upload-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #765a19;
+            transition: width .15s ease;
+        }
+
+        .upload-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 10px;
+            opacity: .7;
+        }
+
+        .message-time {
+            margin-top: 6px;
+            padding-left: 4px;
+            text-align: left;
+            font-size: 9px;
+            color: #aaa69e;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: .03em;
+        }
+
+        .msg-delete {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 22px;
+            height: 22px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--line-strong);
+            background: var(--surface-strong);
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
+            z-index: 3;
+        }
+
+        .message:hover .msg-delete {
+            opacity: 1;
+        }
+
+        .msg-delete:hover {
+            color: #fff;
+            background: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .msg-share {
+            position: absolute;
+            top: 6px;
+            right: 32px;
+            width: 22px;
+            height: 22px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--line-strong);
+            background: var(--surface-strong);
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
+            z-index: 3;
+        }
+
+        .message:hover .msg-share {
+            opacity: 1;
+        }
+
+        .msg-share:hover {
+            color: var(--ink);
+            background: var(--accent);
+            border-color: var(--ink);
+        }
+
+        /* 单条切换公开 / 私有（仅管理员可见） */
+        .msg-vis-toggle {
+            position: absolute;
+            top: 6px;
+            right: 58px;
+            width: 22px;
+            height: 22px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--line-strong);
+            background: var(--surface-strong);
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity .15s ease, color .15s ease, border-color .15s ease, background .15s ease;
+            z-index: 3;
+        }
+
+        .message:hover .msg-vis-toggle {
+            opacity: 1;
+        }
+
+        .msg-vis-toggle:hover {
+            color: var(--ink);
+            background: var(--accent);
+            border-color: var(--ink);
+        }
+
+        /* 批量选择模式 */
+        .bulk-bar {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1500;
+            background: var(--ink);
+            color: #fff;
+            padding: 10px 14px;
+            padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            font-size: 12px;
+        }
+
+        body.bulk-on .bulk-bar {
+            display: flex;
+        }
+
+        /* 批量条是 fixed 的，用 container 内边距把底部输入区顶上来，避免被遮住 */
+        body.bulk-on .container {
+            padding-bottom: 56px;
+        }
+
+        body.bulk-on .message {
+            cursor: pointer;
+        }
+
+        .bulk-bar .bulk-count {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            letter-spacing: .06em;
+            white-space: nowrap;
+            flex: 0 0 auto;
+        }
+
+        .bulk-bar .bulk-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: nowrap;
+            flex: 0 0 auto;
+        }
+
+        .bulk-bar button {
+            padding: 7px 9px;
+            border: 1px solid #4a4a4a;
+            background: transparent;
+            color: #fff;
+            font: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .bulk-bar button:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .bulk-bar button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+
+        .bulk-selected {
+            outline: 2px solid var(--ink);
+            outline-offset: 3px;
+        }
+
+        body.bulk-on .message:hover {
+            outline: 2px dashed var(--line-strong);
+            outline-offset: 3px;
+        }
+
+        /* 搜索栏 */
+        .search-bar {
+            display: none;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 22px 10px 72px;
+            background: var(--surface-strong);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .search-bar.active {
+            display: grid;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            outline: none;
+            background: #fff;
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--ink);
+            box-shadow: 2px 2px 0 rgba(21, 21, 21, .08);
+        }
+
+        .search-count {
+            font-size: 10px;
+            color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            white-space: nowrap;
+        }
+
+        .search-close {
+            appearance: none;
+            border: 1px solid var(--line-strong);
+            background: #fff;
+            color: var(--ink);
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .15s ease;
+        }
+
+        .search-close:hover {
+            background: var(--ink);
+            color: #fff;
+            border-color: var(--ink);
+        }
+
+        /* 加载更多 */
+        .load-more-wrap {
+            display: flex;
+            justify-content: center;
+            padding: 14px 0 18px;
+        }
+
+        .load-more-btn {
+            appearance: none;
+            border: 1px solid var(--line-strong);
+            background: var(--surface-strong);
+            color: var(--muted);
+            padding: 8px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: .05em;
+            transition: all .15s ease;
+        }
+
+        .load-more-btn:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+            background: #fff;
+        }
+
+        .load-more-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 820px) {
+            .search-bar {
+                padding: 10px 18px;
+            }
+        }
+
+        .input-area {
+            display: grid;
+            grid-template-columns: minmax(280px, 1fr) minmax(330px, 1.15fr);
+            gap: 0;
+            border-top: 1px solid var(--ink);
+            background: #dedbd4;
+        }
+
+        .drop-zone {
+            min-height: 116px;
+            display: grid;
+            place-items: center;
+            padding: 18px 22px;
+            text-align: left;
+            border: 0;
+            border-right: 1px solid var(--ink);
+            background: #e7e4dd;
+            cursor: pointer;
+            transition: background .18s ease, color .18s ease;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            background: var(--accent);
+        }
+
+        .drop-content {
+            width: 100%;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .drop-icon {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            border: 1px solid currentColor;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .drop-text {
+            font-size: 12px;
+            color: var(--ink);
+            line-height: 1.6;
+        }
+
+        .drop-text::before {
+            content: "DROP / PICK";
+            display: block;
+            margin-bottom: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .14em;
+        }
+
+        .input-panel {
+            padding: 16px 18px;
+            background: #f3f1ec;
+            display: grid;
+            align-content: center;
+            gap: 10px;
+        }
+
+        .input-kicker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: .13em;
+            color: #96928a;
+        }
+
+        .kicker-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .vis-btn {
+            padding: 2px 6px;
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
+            background: #fff;
+            color: #6f6b64;
+            font: inherit;
+            font-size: 9px;
+            line-height: 1.3;
+            letter-spacing: .02em;
+            text-transform: none;
+            cursor: pointer;
+            transition: background .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .vis-btn:hover {
+            border-color: var(--ink);
+        }
+
+        .vis-btn.on {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: var(--accent);
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 7px;
+        }
+
+        #messageInput {
+            width: 100%;
+            min-width: 0;
+            padding: 12px 13px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            outline: none;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 13px;
+            transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+        }
+
+        #messageInput::placeholder {
+            color: #aaa69e;
+        }
+
+        #messageInput:focus {
+            border-color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(21, 21, 21, .08);
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            min-width: 74px;
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            font: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .btn-primary {
+            border: 1px solid var(--ink);
+            background: var(--ink);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent);
+            color: var(--ink);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--line-strong);
+            background: #fff;
+            color: var(--ink);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--ink);
+            background: #fff;
+        }
+
+        /* image modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(12, 12, 11, .94);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 28px;
+        }
+
+        .modal::before {
+            content: "PREVIEW";
+            position: absolute;
+            left: 24px;
+            top: 20px;
+            color: rgba(255, 255, 255, .4);
+            font: 700 9px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: .18em;
+        }
+
+        .modal-content {
+            max-width: 92%;
+            max-height: 88%;
+            object-fit: contain;
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 2px;
+        }
+
+        .modal-close {
+            position: absolute;
+            right: 24px;
+            top: 18px;
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .18);
+            cursor: pointer;
+            font-size: 24px;
+            font-weight: 400;
+            line-height: 1;
+            transition: background .18s ease, color .18s ease;
+        }
+
+        .modal-close:hover {
+            background: #fff;
+            color: var(--ink);
+        }
+
+        /* confirm dialog */
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(21, 21, 21, .58);
+        }
+
+        .confirm-box {
+            width: min(420px, 100%);
+            padding: 24px;
+            background: var(--surface);
+            border: 1px solid var(--ink);
+            box-shadow: 8px 8px 0 rgba(21, 21, 21, .22);
+            text-align: left;
+        }
+
+        .confirm-box h3 {
+            margin-bottom: 7px;
+            font-size: 16px;
+            letter-spacing: -.02em;
+        }
+
+        .confirm-box p {
+            margin-bottom: 18px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .confirm-box input {
+            width: 100%;
+            padding: 11px 12px;
+            margin-bottom: 16px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            outline: none;
+            background: #fff;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        .confirm-box input:focus {
+            border-color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(21, 21, 21, .08);
+        }
+
+        .confirm-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .confirm-btns button {
+            padding: 10px 15px;
+            border-radius: var(--radius-sm);
+            font: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            border: 1px solid var(--line-strong);
+            background: #fff;
+            color: var(--ink);
+        }
+
+        .btn-confirm-del {
+            border: 1px solid var(--danger);
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .btn-confirm-del:hover {
+            filter: brightness(.96);
+        }
+
+        ::-webkit-scrollbar {
+            width: 9px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c2beb5;
+            border: 3px solid var(--surface);
+            border-radius: 20px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9e9a91;
+        }
+
+        @media (max-width: 820px) {
+            body {
+                padding: 14px;
+            }
+
+            .container {
+                height: calc(100vh - 28px);
+                min-height: 0;
+            }
+
+            /* =========================
+       Mobile Header
+       ========================= */
+            header {
+                min-height: 0;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-rows: 54px 40px;
+                padding: 0 15px;
+                column-gap: 12px;
+                row-gap: 0;
+                align-items: center;
+            }
+
+            /* 左上：品牌 */
+            .brand {
+                grid-column: 1;
+                grid-row: 1;
+                align-items: center;
+                gap: 8px;
+                min-width: 0;
+            }
+
+            header h1 {
+                font-size: 19px;
+                line-height: 1;
+                font-weight: 760;
+                letter-spacing: -0.035em;
+            }
+
+            .brand-sub {
+                font-size: 8px;
+                letter-spacing: .11em;
+            }
+
+            /* 右上：状态 + 操作 */
+            .header-right {
+                grid-column: 2;
+                grid-row: 1;
+                align-self: center;
+                justify-self: end;
+
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                height: 100%;
+            }
+
+            .status {
+                gap: 6px;
+                font-size: 10px;
+            }
+
+            .status-dot {
+                width: 7px;
+                height: 7px;
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, .07);
+            }
+
+            .btn-search,
+            .btn-clear {
+                padding: 7px 10px;
+                font-size: 10px;
+                border-radius: 6px;
+                line-height: 1;
+            }
+
+            /* 第二行：系统信息 */
+            .header-center {
+                grid-column: 1 / -1;
+                grid-row: 2;
+
+                position: relative;
+
+                width: 100%;
+                min-width: 0;
+
+                display: flex;
+                align-items: flex-start;
+                justify-self: stretch;
+
+                padding-top: 14px;
+
+                font-size: 10px;
+                line-height: 1;
+            }
+
+            /* 独立的视觉分隔线 */
+            .header-center::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+
+                height: 1px;
+                background: rgba(255, 255, 255, .08);
+            }
+
+            .header-center .sys-item {
+                gap: 6px;
+            }
+
+            .header-center .sys-label {
+                font-size: 8px;
+                letter-spacing: .16em;
+                color: rgba(255, 255, 255, .38);
+            }
+
+            .header-center .sys-value {
+                font-size: 11px;
+                letter-spacing: .01em;
+            }
+
+            .header-center .sys-sep {
+                margin: 0 9px;
+                color: rgba(255, 255, 255, .25);
+            }
+
+            /* 内容区域 */
+            .messages {
+                padding: 22px 24px 24px 42px;
+            }
+
+            /* 底部上传区 */
+            .input-area {
+                grid-template-columns: 1fr;
+            }
+
+            .drop-zone {
+                min-height: 92px;
+                border-right: 0;
+                border-bottom: 1px solid var(--ink);
+            }
+
+            .input-panel {
+                padding: 12px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            body {
+                padding: 0;
+            }
+
+            .container {
+                width: 100%;
+                height: 100vh;
+                border: 0;
+            }
+
+            .container::before {
+                display: none;
+            }
+
+            /* iPhone Header */
+            header {
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-rows: 52px 38px;
+
+                padding: 0 14px;
+                column-gap: 10px;
+            }
+
+            header h1 {
+                font-size: 18px;
+            }
+
+            .brand-sub {
+                display: none;
+            }
+
+            .header-right {
+                gap: 6px;
+            }
+
+            .status {
+                font-size: 10px;
+            }
+
+            .btn-search,
+            .btn-clear {
+                padding: 7px 10px;
+                font-size: 10px;
+            }
+
+            .header-center {
+                padding-top: 12px;
+            }
+
+            .header-center .sys-label {
+                font-size: 8px;
+            }
+
+            .header-center .sys-value {
+                font-size: 11px;
+            }
+
+            .header-center .sys-sep {
+                margin: 0 8px;
+            }
+
+            .messages {
+                padding: 18px 14px 18px 18px;
+            }
+
+            .message {
+                max-width: 92%;
+            }
+
+            .message-image img {
+                max-width: 260px;
+                max-height: 240px;
+            }
+
+            .input-row {
+                grid-template-columns: 1fr auto auto;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                min-width: 58px;
+                padding-inline: 10px;
+            }
+        }
+        /* account / pairing */
+        .btn-user {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 112px;
+            padding: 7px 10px;
+            border: 1px solid var(--accent);
+            border-radius: var(--radius-sm);
+            background: var(--accent);
+            color: var(--ink);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .18s ease, border-color .18s ease;
+        }
+
+        .btn-user:hover {
+            background: #fff;
+            border-color: #fff;
+        }
+
+        .btn-user .u-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .menu-box {
+            width: min(320px, 100%);
+        }
+
+        .menu-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .menu-list button {
+            padding: 11px 12px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color .15s ease, background .15s ease;
+        }
+
+        .menu-list button:hover {
+            border-color: var(--ink);
+            background: #fbfbf9;
+        }
+
+        .menu-list button.danger {
+            color: var(--danger);
+            border-color: rgba(225, 91, 74, .45);
+        }
+
+        .pair-code {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 4px 0 14px;
+        }
+
+        .pair-code span {
+            width: 54px;
+            height: 62px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--ink);
+            background: var(--accent);
+            color: var(--ink);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .pair-meta {
+            text-align: center;
+            font-size: 11.5px;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .invite-value {
+            margin-bottom: 16px;
+            padding: 11px 12px;
+            border: 1px dashed var(--line-strong);
+            background: #fff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 15px;
+            letter-spacing: .18em;
+            text-align: center;
+        }
+
+        @media (max-width: 720px) {
+            .btn-user {
+                max-width: 84px;
+                padding: 7px 8px;
+                font-size: 10px;
+            }
+
+            .pair-code span {
+                width: 46px;
+                height: 54px;
+                font-size: 24px;
+            }
+
+            /* 触屏没有 hover，操作按钮常驻 */
+            .msg-share,
+            .msg-vis-toggle,
+            .msg-delete {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">
+                <h1>ChatBox</h1><span class="brand-sub">Local transfer</span>
+            </div>
+            <div class="header-center" id="systemInfo">
+                <span class="sys-item"><span class="sys-label">TEMP</span> <span class="sys-value"
+                        id="cpuTemp">--</span></span>
+                <span class="sys-sep">/</span>
+                <span class="sys-item"><span class="sys-label">DISK</span> <span class="sys-value"
+                        id="diskUsage">--</span></span>
+            </div>
+            <div class="header-right">
+                <div class="status" id="status">
+                    <span class="status-dot disconnected"></span><span class="status-text">连接中...</span>
+                </div>
+                <button id="searchBtn" class="btn-search" title="搜索消息">搜索</button>
+                <button id="clearBtn" class="btn-clear" title="清除历史记录">清空</button>
+                <button id="userBtn" class="btn-user" title="账号"><span class="u-name" id="userName">…</span></button>
+            </div>
+        </header>
+
+        <div class="chat-container">
+            <div class="search-bar" id="searchBar">
+                <input type="text" id="searchInput" placeholder="搜索消息内容或文件名...">
+                <span class="search-count" id="searchCount"></span>
+                <button class="search-close" id="searchClose">返回</button>
+            </div>
+            <div class="messages" id="messages">
+                <div class="welcome-message">
+                    欢迎使用 ChatBox 文件传输助手<br>拖拽文件到此处或点击上传按钮开始传输
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-content">
+                        <span class="drop-icon">↥</span>
+                        <span class="drop-text">拖拽文件到这里，或点击选择</span>
+                    </div>
+                </div>
+
+                <div class="input-panel">
+                    <div class="input-kicker">
+                        <span>TYPE MESSAGE</span>
+                        <span class="kicker-right">
+                            <button id="visBtn" class="vis-btn" type="button"
+                                title="点击切换：公开发送 / 仅自己可见">公开</button>
+                            <span>ENTER ↵</span>
+                        </span>
+                    </div>
+                    <div class="input-row">
+                        <input type="text" id="messageInput" placeholder="输入一条消息..." maxlength="500">
+                        <button id="sendBtn" class="btn-primary">发送</button>
+                        <label for="fileInput" class="btn-secondary" title="上传文件">
+                            <span>上传</span>
+                            <input type="file" id="fileInput" hidden>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="imageModal" class="modal">
+        <span class="modal-close">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+
+    <div id="delConfirm" class="confirm-overlay">
+        <div class="confirm-box">
+            <h3>删除这条消息</h3>
+            <p id="delConfirmText">此操作不可恢复。</p>
+            <div class="confirm-btns">
+                <button class="btn-cancel" id="delCancel" type="button">取消</button>
+                <button class="btn-confirm-del" id="delOk" type="button">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bulkBar" class="bulk-bar">
+        <span class="bulk-count" id="bulkCount">已选 0 条</span>
+        <span class="bulk-actions">
+            <button id="bulkPublic" type="button">设为公开</button>
+            <button id="bulkPrivate" type="button" class="primary">设为私有</button>
+            <button id="bulkExit" type="button">退出</button>
+        </span>
+    </div>
+
+    <div id="userMenu" class="confirm-overlay">
+        <div class="confirm-box menu-box">
+            <h3 id="menuTitle">账号</h3>
+            <p id="menuSub">已登录</p>
+            <div class="menu-list">
+                <button id="menuPair" type="button">生成配对码</button>
+                <button id="menuInvite" type="button" hidden>修改邀请码</button>
+                <button id="menuBulk" type="button" hidden>批量设置可见性</button>
+                <button id="menuLogout" class="danger" type="button">退出登录</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pairModal" class="confirm-overlay">
+        <div class="confirm-box">
+            <h3>配对码</h3>
+            <p>在另一台设备的登录页选「配对码」，填入下面这 4 位数字，就能免密码进去。</p>
+            <div class="pair-code" id="pairCode">
+                <span>·</span><span>·</span><span>·</span><span>·</span>
+            </div>
+            <div class="pair-meta" id="pairMeta">正在生成…</div>
+            <div class="confirm-btns" style="margin-top:16px;">
+                <button class="btn-cancel" id="pairClose" type="button">关闭</button>
+                <button id="pairNew" type="button" style="padding:10px 15px;border:1px solid var(--ink);border-radius:var(--radius-sm);background:var(--accent);color:var(--ink);font:inherit;font-size:11px;font-weight:700;cursor:pointer;">重新生成</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="inviteModal" class="confirm-overlay">
+        <div class="confirm-box">
+            <h3>邀请码</h3>
+            <p>别人注册时要填这个。只有管理员能看到和修改。</p>
+            <div class="invite-value" id="inviteValue">——</div>
+            <input type="text" id="inviteInput" maxlength="32" placeholder="新邀请码，6-32 位字母或数字" autocomplete="off" spellcheck="false">
+            <div class="confirm-btns">
+                <button class="btn-cancel" id="inviteClose" type="button">关闭</button>
+                <button id="inviteSave" type="button" style="padding:10px 15px;border:1px solid var(--ink);border-radius:var(--radius-sm);background:var(--accent);color:var(--ink);font:inherit;font-size:11px;font-weight:700;cursor:pointer;">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shareModal" class="confirm-overlay">
+        <div class="confirm-box">
+            <h3>分享文件</h3>
+            <p id="shareFile" style="word-break:break-all;">——</p>
+            <div id="sharePick">
+                <div class="menu-list">
+                    <button id="share24" type="button">24 小时有效，可多次打开</button>
+                    <button id="shareOnce" type="button">一次性链接，打开即失效</button>
+                </div>
+            </div>
+            <div id="shareResult" hidden>
+                <div class="invite-value" id="shareUrl" style="word-break:break-all;user-select:all;">——</div>
+                <div class="pair-meta" id="shareMeta" style="text-align:left;"></div>
+            </div>
+            <div class="confirm-btns">
+                <button class="btn-cancel" id="shareClose" type="button">关闭</button>
+                <button id="shareCopy" type="button" hidden style="padding:10px 15px;border:1px solid var(--ink);border-radius:var(--radius-sm);background:var(--accent);color:var(--ink);font:inherit;font-size:11px;font-weight:700;cursor:pointer;">复制链接</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let reconnectAttempts = 0;
+        let reconnectTimer = null;
+        let heartbeatTimer = null;
+        let lastRxAt = 0;
+        // 无限重连：1s 起指数退避，封顶 15s，附加 0–800ms 抖动
+        const RECONNECT_BASE_MS = 1000;
+        const RECONNECT_MAX_MS = 15000;
+        const HEARTBEAT_MS = 20000;
+        const STALE_MS = 55000;
+
+        // 加载更多 & 搜索状态
+        let loadedCount = 0;
+        let hasMore = true;
+        let isSearchMode = false;
+        let searchDebounceTimer = null;
+
+        const messagesContainer = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const statusDot = document.querySelector('.status-dot');
+        const statusText = document.querySelector('.status-text');
+        const imageModal = document.getElementById('imageModal');
+        const modalImage = document.getElementById('modalImage');
+        const modalClose = document.querySelector('.modal-close');
+
+        function connectWebSocket() {
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/chat`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                reconnectAttempts = 0;
+                lastRxAt = Date.now();
+                updateStatus(true);
+                startHeartbeat();
+            };
+
+            ws.onmessage = (event) => {
+                lastRxAt = Date.now();
+                const data = JSON.parse(event.data);
+                if (data.type === 'pong') return;
+                if (data.type === 'history') {
+                    if (isSearchMode) return;
+                    messagesContainer.innerHTML = '';
+                    ensureLoadMoreButton();
+                    loadedCount = data.messages.length;
+                    hasMore = data.messages.length >= 50;
+                    data.messages.forEach(msg => addMessage(msg));
+                    scrollToBottom();
+                } else if (data.type === 'cleared') {
+                    messagesContainer.innerHTML = '';
+                    ensureLoadMoreButton();
+                    loadedCount = 0;
+                    hasMore = true;
+                    if (!isSearchMode) {
+                        const welcome = document.createElement('div');
+                        welcome.className = 'welcome-message';
+                        welcome.textContent = '欢迎重新开始';
+                        messagesContainer.appendChild(welcome);
+                    }
+                } else if (data.type === 'deleted') {
+                    // 其他客户端同步移除；本地已手动移除时找不到元素则忽略
+                    const el = messagesContainer.querySelector(`.message[data-id="${data.id}"]`);
+                    if (el) el.remove();
+                    if (!isSearchMode) {
+                        loadedCount = Math.max(0, loadedCount - 1);
+                    }
+                    checkEmptyMessages();
+                } else if (data.type === 'visibility') {
+                    // 管理员改了某几条的可见性：本人更新样式，其他人若已无权查看则直接移除
+                    (data.ids || []).forEach(function (id) {
+                        const el = messagesContainer.querySelector(`.message[data-id="${id}"]`);
+                        if (!el) return;
+                        if (data.visibility === 'private'
+                            && !ME.is_admin
+                            && el.dataset.uid !== String(ME.id)) {
+                            el.remove();
+                            return;
+                        }
+                        applyVisibility(el, data.visibility);
+                    });
+                    checkEmptyMessages();
+                } else {
+                    // 新消息：搜索模式下不插入，避免打断搜索结果
+                    if (isSearchMode) return;
+                    addMessage(data);
+                    loadedCount++;
+                    scrollToBottom();
+                }
+            };
+
+            ws.onclose = (event) => {
+                stopHeartbeat();
+                updateStatus(false);
+                const code = event ? event.code : 0;
+                const toLogin = () => window.location.replace(
+                    '/login?next=' + encodeURIComponent(location.pathname + location.search)
+                );
+                // 1008 = 服务端明确拒绝（未登录）；1006 = 握手被拒/异常断开，需复核会话再决定
+                if (code === 1008) {
+                    toLogin();
+                    return;
+                }
+                if (code === 1006) {
+                    fetch('/api/auth/me', { cache: 'no-store' })
+                        .then((r) => { if (r.status === 401) toLogin(); else scheduleReconnect(); })
+                        .catch(() => scheduleReconnect());
+                    return;
+                }
+                scheduleReconnect();
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        function updateStatus(connected) {
+            if (connected) {
+                statusDot.classList.remove('disconnected');
+                statusDot.classList.add('connected');
+                statusText.textContent = '已连接';
+            } else {
+                statusDot.classList.remove('connected');
+                statusDot.classList.add('disconnected');
+                statusText.textContent = '断开连接';
+            }
+        }
+
+        function scheduleReconnect() {
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            const backoff = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * Math.pow(2, reconnectAttempts));
+            const delay = backoff + Math.floor(Math.random() * 800);
+            reconnectAttempts++;
+            if (statusText) statusText.textContent = '重连中…';
+            reconnectTimer = setTimeout(() => {
+                reconnectTimer = null;
+                connectWebSocket();
+            }, delay);
+        }
+
+        function startHeartbeat() {
+            stopHeartbeat();
+            heartbeatTimer = setInterval(() => {
+                if (!ws || ws.readyState !== WebSocket.OPEN) return;
+                if (Date.now() - lastRxAt > STALE_MS) {
+                    // 连接半死（下发通道已断但没有 onclose）：主动断开触发重连
+                    lastRxAt = Date.now();
+                    try { ws.close(4000, 'stale'); } catch (e) { }
+                    scheduleReconnect();
+                    return;
+                }
+                try { ws.send(JSON.stringify({ type: 'ping' })); } catch (e) { }
+            }, HEARTBEAT_MS);
+        }
+
+        function stopHeartbeat() {
+            if (heartbeatTimer) {
+                clearInterval(heartbeatTimer);
+                heartbeatTimer = null;
+            }
+        }
+
+        // 页面重新可见、网络恢复、切回窗口时立刻补一次连接，不等退避计时
+        function ensureConnected() {
+            if (document.visibilityState === 'hidden') return;
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+            reconnectAttempts = 0;
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+            connectWebSocket();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') ensureConnected();
+        });
+        window.addEventListener('online', ensureConnected);
+        window.addEventListener('focus', ensureConnected);
+        window.addEventListener('pageshow', ensureConnected);
+
+        // 统一时间显示：YYYY-MM-DD HH:mm
+        function formatTime(input) {
+            if (!input) return '';
+
+            let date;
+
+            if (typeof input === 'number') {
+                // 秒/毫秒时间戳兼容
+                date = new Date(input < 1e12 ? input * 1000 : input);
+            } else if (typeof input === 'string') {
+                // 如果后端已经传了完整格式 "2026-05-06 12:30"
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(input)) {
+                    const parts = input.split(' ');
+                    const timePart = parts[1];
+                    const datePart = parts[0];
+                    const today = new Date().toISOString().split('T')[0];
+
+                    // 如果是今天的消息，只显示时间
+                    if (datePart === today) {
+                        return timePart;
+                    }
+
+                    // 如果是昨天的消息，显示"昨天"
+                    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                    if (datePart === yesterday) {
+                        return `昨天 ${timePart}`;
+                    }
+
+                    // 其他消息显示月日
+                    const [year, month, day] = datePart.split('-');
+                    return `${month}-${day} ${timePart}`;
+                }
+
+                const tryDate = new Date(input);
+                date = isNaN(tryDate.getTime()) ? null : tryDate;
+            }
+
+            if (!date) return String(input);
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const today = new Date();
+            const messageDate = new Date(date);
+
+            // 如果是今天的消息，只显示时间
+            if (messageDate.toDateString() === today.toDateString()) {
+                return `${pad(messageDate.getHours())}:${pad(messageDate.getMinutes())}`;
+            }
+
+            // 如果是昨天的消息，显示"昨天"
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            if (messageDate.toDateString() === yesterday.toDateString()) {
+                return `昨天 ${pad(messageDate.getHours())}:${pad(messageDate.getMinutes())}`;
+            }
+
+            // 其他消息显示月日
+            return `${pad(messageDate.getMonth() + 1)}-${pad(messageDate.getDate())} ${pad(messageDate.getHours())}:${pad(messageDate.getMinutes())}`;
+        }
+
+        // 统一维护「私有」的视觉：左侧色条 + 时间行后缀
+        function applyVisibility(el, vis) {
+            const isPrivate = vis === 'private';
+            el.dataset.vis = isPrivate ? 'private' : 'public';
+            el.classList.toggle('message-private', isPrivate);
+
+            const target = el.querySelector('.message-time');
+            if (!target) return;
+
+            const parts = [];
+            if (el.dataset.user) parts.push(el.dataset.user);
+            parts.push(formatTime(el.dataset.rawtime));
+            if (isPrivate) parts.push('仅自己');
+            target.textContent = parts.join(' · ');
+        }
+
+        async function postVisibility(ids, vis) {
+            const res = await fetch('/api/messages/visibility', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: ids, visibility: vis })
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(function () { return {}; });
+                throw new Error(err.detail || ('HTTP ' + res.status));
+            }
+            return res.json();
+        }
+
+        async function toggleOneVisibility(msg, el) {
+            const next = msg.visibility === 'private' ? 'public' : 'private';
+            try {
+                await postVisibility([msg.id], next);
+                msg.visibility = next;
+                applyVisibility(el, next);
+                const btn = el.querySelector('.msg-vis-toggle');
+                if (btn) btn.title = next === 'private' ? '改为公开' : '改为仅自己';
+            } catch (err) {
+                alert('修改失败：' + err.message);
+            }
+        }
+
+        function createMessageElement(msg) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message';
+            if (msg.id !== undefined && msg.id !== null) {
+                msgDiv.dataset.id = msg.id;
+            }
+            if (msg.visibility === 'private') {
+                msgDiv.classList.add('message-private');
+            }
+
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+
+            if (msg.type === 'text') {
+                msgDiv.className += ' message-text';
+                msgDiv.textContent = msg.content ?? '';
+            } else if (msg.type === 'image') {
+                msgDiv.className += ' message-image';
+
+                const img = document.createElement('img');
+                img.src = `/uploads/${msg.file_path}`;
+                img.alt = msg.file_name || 'image';
+                img.onclick = () => showImage(img.src);
+                msgDiv.appendChild(img);
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'file-name';
+                nameDiv.textContent = msg.file_name || '';
+                msgDiv.appendChild(nameDiv);
+            } else if (msg.type === 'file') {
+                msgDiv.className += ' message-file';
+
+                // 避免 innerHTML 拼接带来的潜在 XSS，改为安全创建节点
+                const a = document.createElement('a');
+                a.className = 'file-link';
+                a.href = `/uploads/${msg.file_path}`;
+                if (msg.file_name) a.setAttribute('download', msg.file_name);
+
+                const iconInfo = getFileIconInfo(msg.file_name || '');
+                const icon = document.createElement('span');
+                icon.className = 'file-icon' + (iconInfo.className ? ' ' + iconInfo.className : '');
+                icon.textContent = iconInfo.label;
+
+                const info = document.createElement('div');
+                info.className = 'file-info';
+
+                const name = document.createElement('span');
+                name.className = 'file-name';
+                name.textContent = msg.file_name || '';
+
+                const size = document.createElement('span');
+                size.className = 'file-size';
+                size.textContent = formatSize(msg.file_size);
+
+                info.appendChild(name);
+                info.appendChild(size);
+
+                const dl = document.createElement('span');
+                dl.className = 'download-icon';
+                dl.textContent = '↓';
+
+                a.appendChild(icon);
+                a.appendChild(info);
+                a.appendChild(dl);
+
+                msgDiv.appendChild(a);
+            }
+
+            // 分享按钮：所有消息都有（私有消息生成链接后对方才能看到）
+            if (msg.id !== undefined && msg.id !== null) {
+                const shareBtn = document.createElement('button');
+                shareBtn.className = 'msg-share';
+                shareBtn.textContent = '↗';
+                shareBtn.title = '生成免登录分享链接';
+                shareBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    openShareModal(msg);
+                });
+                msgDiv.appendChild(shareBtn);
+
+                // 管理员：单条切换公开 / 私有
+                if (ME.is_admin) {
+                    const visToggle = document.createElement('button');
+                    visToggle.className = 'msg-vis-toggle';
+                    visToggle.textContent = '⇄';
+                    visToggle.title = msg.visibility === 'private' ? '改为公开' : '改为仅自己';
+                    visToggle.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        toggleOneVisibility(msg, msgDiv);
+                    });
+                    msgDiv.appendChild(visToggle);
+                }
+
+                // 删除：只有管理员能操作，普通成员看不到这个按钮
+                if (ME.is_admin) {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'msg-delete';
+                    delBtn.textContent = '×';
+                    delBtn.title = '删除这条消息';
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteMessage(msg, msgDiv);
+                    });
+                    msgDiv.appendChild(delBtn);
+                }
+            }
+
+            // 归属信息存到 dataset，切换可见性时就地重建时间行，不用重新拉列表
+            msgDiv.dataset.user = msg.user || '';
+            msgDiv.dataset.uid = (msg.user_id === null || msg.user_id === undefined)
+                ? '' : String(msg.user_id);
+            msgDiv.dataset.rawtime = msg.time || '';
+
+            msgDiv.appendChild(timeDiv);
+            applyVisibility(msgDiv, msg.visibility || 'public');
+            return msgDiv;
+        }
+
+        function addMessage(msg) {
+            const welcomeMsg = messagesContainer.querySelector('.welcome-message');
+            if (welcomeMsg) welcomeMsg.remove();
+            const msgDiv = createMessageElement(msg);
+            messagesContainer.appendChild(msgDiv);
+        }
+
+        function formatSize(bytes) {
+            const n = Number(bytes);
+            if (!isFinite(n) || n <= 0) return '';
+            if (n < 1024) return n + ' B';
+            if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+            return (n / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function getFileIconInfo(filename) {
+            const ext = (filename || '').split('.').pop().toLowerCase();
+            const extMap = {
+                pdf: 'pdf',
+                doc: 'doc', docx: 'doc',
+                xls: 'xls', xlsx: 'xls',
+                ppt: 'ppt', pptx: 'ppt',
+                zip: 'zip', rar: 'zip', '7z': 'zip', tar: 'zip', gz: 'zip',
+                mp4: 'vid', mov: 'vid', avi: 'vid', mkv: 'vid', webm: 'vid',
+                mp3: 'aud', wav: 'aud', flac: 'aud', aac: 'aud', ogg: 'aud',
+                jpg: 'img', jpeg: 'img', png: 'img', gif: 'img', webp: 'img', bmp: 'img',
+                txt: 'txt', md: 'txt', csv: 'txt', json: 'txt',
+            };
+            const type = extMap[ext] || 'file';
+            const labels = {
+                pdf: 'PDF', doc: 'DOC', xls: 'XLS', ppt: 'PPT',
+                zip: 'ZIP', vid: 'VID', aud: 'AUD', img: 'IMG',
+                txt: 'TXT', file: 'FILE',
+            };
+            return { label: labels[type] || 'FILE', className: type === 'file' ? '' : type };
+        }
+
+        function scrollToBottom() {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // ========== 加载更多 ==========
+        function ensureLoadMoreButton() {
+            let wrap = document.getElementById('loadMoreWrap');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'load-more-wrap';
+                wrap.id = 'loadMoreWrap';
+                wrap.innerHTML = '<button class="load-more-btn" id="loadMoreBtn">加载更多</button>';
+                wrap.querySelector('button').addEventListener('click', loadMoreMessages);
+                messagesContainer.insertBefore(wrap, messagesContainer.firstChild);
+            }
+            wrap.style.display = isSearchMode ? 'none' : '';
+            const btn = wrap.querySelector('button');
+            btn.disabled = !hasMore;
+            btn.textContent = hasMore ? '加载更多' : '没有更多了';
+        }
+
+        async function loadMoreMessages() {
+            if (!hasMore || isSearchMode) return;
+            const btn = document.getElementById('loadMoreBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '加载中...'; }
+
+            try {
+                const res = await fetch(`/api/messages?limit=50&offset=${loadedCount}`);
+                const data = await res.json();
+                const msgs = data.messages || [];
+
+                if (msgs.length > 0) {
+                    // 记录当前滚动位置，插入后恢复
+                    const scrollTop = messagesContainer.scrollTop;
+                    const scrollHeight = messagesContainer.scrollHeight;
+
+                    const loadMoreWrap = document.getElementById('loadMoreWrap');
+                    const refNode = loadMoreWrap ? loadMoreWrap.nextSibling : null;
+                    msgs.forEach(msg => {
+                        const el = createMessageElement(msg);
+                        if (refNode) {
+                            messagesContainer.insertBefore(el, refNode);
+                        } else {
+                            messagesContainer.appendChild(el);
+                        }
+                    });
+
+                    loadedCount += msgs.length;
+                    if (msgs.length < 50) hasMore = false;
+
+                    // 恢复滚动位置（保持视觉不跳）
+                    messagesContainer.scrollTop = scrollTop + (messagesContainer.scrollHeight - scrollHeight);
+                } else {
+                    hasMore = false;
+                }
+            } catch (e) {
+                console.error('Load more error:', e);
+            }
+
+            ensureLoadMoreButton();
+        }
+
+        // ========== 搜索 ==========
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function openSearch() {
+            isSearchMode = true;
+            document.getElementById('searchBar').classList.add('active');
+            document.getElementById('searchBtn').classList.add('active');
+            document.getElementById('searchInput').focus();
+            ensureLoadMoreButton();
+        }
+
+        function closeSearch() {
+            isSearchMode = false;
+            document.getElementById('searchBar').classList.remove('active');
+            document.getElementById('searchBtn').classList.remove('active');
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchCount').textContent = '';
+            loadRecentMessages();
+        }
+
+        async function loadRecentMessages() {
+            try {
+                const res = await fetch('/api/messages?limit=50&offset=0');
+                const data = await res.json();
+                const msgs = data.messages || [];
+                loadedCount = msgs.length;
+                hasMore = msgs.length >= 50;
+
+                messagesContainer.innerHTML = '';
+                ensureLoadMoreButton();
+
+                if (msgs.length === 0) {
+                    const welcome = document.createElement('div');
+                    welcome.className = 'welcome-message';
+                    welcome.innerHTML = '欢迎使用 ChatBox 文件传输助手<br>拖拽文件到此处或点击上传按钮开始传输';
+                    messagesContainer.appendChild(welcome);
+                } else {
+                    msgs.forEach(msg => addMessage(msg));
+                }
+                scrollToBottom();
+            } catch (e) {
+                console.error('Load recent error:', e);
+            }
+        }
+
+        async function performSearch(keyword) {
+            const kw = keyword.trim();
+            const countEl = document.getElementById('searchCount');
+
+            if (!kw) {
+                messagesContainer.innerHTML = '';
+                ensureLoadMoreButton();
+                if (countEl) countEl.textContent = '';
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(kw)}&limit=50`);
+                const data = await res.json();
+                const msgs = data.messages || [];
+
+                messagesContainer.innerHTML = '';
+                ensureLoadMoreButton();
+
+                if (msgs.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'welcome-message';
+                    empty.innerHTML = `未找到包含 "${escapeHtml(kw)}" 的消息`;
+                    messagesContainer.appendChild(empty);
+                } else {
+                    msgs.forEach(msg => {
+                        const el = createMessageElement(msg);
+                        messagesContainer.appendChild(el);
+                    });
+                }
+
+                if (countEl) countEl.textContent = `${msgs.length} 条结果`;
+                scrollToBottom();
+            } catch (e) {
+                console.error('Search error:', e);
+            }
+        }
+
+        function sendMessage() {
+            const content = messageInput.value.trim();
+            if (!content || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+            ws.send(JSON.stringify({ type: 'text', content, visibility: currentVisibility() }));
+            messageInput.value = '';
+        }
+
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('visibility', currentVisibility());
+
+            // 构建带进度条的上传消息
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message message-uploading';
+
+            const filenameSpan = document.createElement('span');
+            filenameSpan.className = 'upload-filename';
+            filenameSpan.textContent = file.name;
+
+            const bar = document.createElement('div');
+            bar.className = 'upload-bar';
+            const barFill = document.createElement('div');
+            barFill.className = 'upload-bar-fill';
+            bar.appendChild(barFill);
+
+            const meta = document.createElement('div');
+            meta.className = 'upload-meta';
+            const percentSpan = document.createElement('span');
+            percentSpan.textContent = '0%';
+            const sizeSpan = document.createElement('span');
+            sizeSpan.textContent = formatSize(file.size);
+            meta.appendChild(percentSpan);
+            meta.appendChild(sizeSpan);
+
+            loadingDiv.appendChild(filenameSpan);
+            loadingDiv.appendChild(bar);
+            loadingDiv.appendChild(meta);
+
+            const welcomeMsg = messagesContainer.querySelector('.welcome-message');
+            if (welcomeMsg) welcomeMsg.remove();
+            messagesContainer.appendChild(loadingDiv);
+            scrollToBottom();
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload');
+
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percent = Math.min(100, Math.round((e.loaded / e.total) * 100));
+                    barFill.style.width = percent + '%';
+                    percentSpan.textContent = percent + '%';
+                }
+            };
+
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    // 上传成功，后端会通过 WS 推送真实消息，移除进度条
+                    loadingDiv.remove();
+                    checkEmptyMessages();
+                } else {
+                    let errMsg = '上传失败';
+                    try {
+                        const err = JSON.parse(xhr.responseText);
+                        if (err.detail) errMsg = err.detail;
+                    } catch (e) { }
+                    showUploadError(loadingDiv, file.name, errMsg);
+                }
+            };
+
+            xhr.onerror = () => {
+                showUploadError(loadingDiv, file.name, '网络错误');
+            };
+
+            xhr.send(formData);
+        }
+
+        function showUploadError(loadingDiv, filename, errMsg) {
+            loadingDiv.style.background = '#ffe0e0';
+            loadingDiv.style.borderColor = '#e48383';
+            loadingDiv.style.color = '#8b1a1a';
+            loadingDiv.innerHTML = '';
+            const text = document.createElement('span');
+            text.className = 'upload-filename';
+            text.textContent = `失败：${filename}（${errMsg}）`;
+            loadingDiv.appendChild(text);
+            setTimeout(() => loadingDiv.remove(), 4000);
+        }
+
+        // 站内风格的确认弹层，返回 Promise<boolean>
+        function confirmAction(title, desc, okText) {
+            const box = document.getElementById('delConfirm');
+            const titleEl = box.querySelector('h3');
+            const descEl = document.getElementById('delConfirmText');
+            const okBtn = document.getElementById('delOk');
+            const cancelBtn = document.getElementById('delCancel');
+
+            titleEl.textContent = title;
+            descEl.textContent = desc;
+            okBtn.textContent = okText || '确认';
+            box.style.display = 'flex';
+
+            return new Promise(function (resolve) {
+                function cleanup() {
+                    box.style.display = 'none';
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    box.removeEventListener('click', onBackdrop);
+                    document.removeEventListener('keydown', onKey);
+                }
+                function onOk() { cleanup(); resolve(true); }
+                function onCancel() { cleanup(); resolve(false); }
+                function onBackdrop(e) { if (e.target === box) onCancel(); }
+                function onKey(e) { if (e.key === 'Escape') onCancel(); }
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+                box.addEventListener('click', onBackdrop);
+                document.addEventListener('keydown', onKey);
+            });
+        }
+
+        async function deleteMessage(msg, msgDiv) {
+            const id = msg.id;
+            let desc;
+            if (msg.type === 'image') {
+                desc = '这张图片的文件会从服务器上一并删除，无法恢复。';
+            } else if (msg.type === 'file') {
+                desc = '这个文件会从服务器上一并删除，无法恢复。';
+            } else {
+                desc = '这段文字会从所有设备上消失，无法恢复。';
+            }
+
+            const ok = await confirmAction('删除这条消息', desc, '确认删除');
+            if (!ok) return;
+
+            try {
+                const response = await fetch(`/api/messages/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.detail || '删除失败');
+                }
+
+                // 本地先即时移除（WS 广播兜底同步其他客户端）
+                if (msgDiv && msgDiv.parentNode) {
+                    msgDiv.remove();
+                }
+                checkEmptyMessages();
+            } catch (error) {
+                console.error('Delete message error:', error);
+                alert('删除失败：' + error.message);
+            }
+        }
+
+        function checkEmptyMessages() {
+            if (isSearchMode) return;
+            const msgs = messagesContainer.querySelectorAll('.message');
+            if (msgs.length === 0 && !messagesContainer.querySelector('.welcome-message')) {
+                const welcome = document.createElement('div');
+                welcome.className = 'welcome-message';
+                welcome.innerHTML = '暂无消息<br>拖拽文件到此处或点击上传按钮开始传输';
+                messagesContainer.appendChild(welcome);
+            }
+        }
+
+        function showImage(src) {
+            modalImage.src = src;
+            imageModal.style.display = 'flex';
+        }
+
+        function hideImage() {
+            imageModal.style.display = 'none';
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                uploadFile(e.target.files[0]);
+                fileInput.value = '';
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                uploadFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        modalClose.addEventListener('click', hideImage);
+        imageModal.addEventListener('click', (e) => {
+            if (e.target === imageModal) hideImage();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') hideImage();
+        });
+
+        // ========== 系统信息（温度 + 磁盘） ==========
+        const cpuTempEl = document.getElementById('cpuTemp');
+        const diskUsageEl = document.getElementById('diskUsage');
+
+        function formatTemp(temp) {
+            if (temp === null || temp === undefined || isNaN(temp)) return '--';
+            return temp.toFixed(1) + '\u00b0C';
+        }
+
+        function formatDiskPercent(disk) {
+            if (!disk || disk.percent === undefined) return '--';
+            return disk.percent.toFixed(1) + '%';
+        }
+
+        async function fetchSystemInfo() {
+            try {
+                const res = await fetch('/api/system');
+                if (!res.ok) return;
+                const data = await res.json();
+                cpuTempEl.textContent = formatTemp(data.cpu_temp);
+                // 优先显示上传目录（U盘）的占用，没有则显示根目录
+                const disk = data.disk_uploads || data.disk_root;
+                diskUsageEl.textContent = formatDiskPercent(disk);
+            } catch (e) {
+                // 静默失败，不影响聊天功能
+            }
+        }
+
+        // 页面加载时立即获取一次，之后每 30 秒刷新
+        fetchSystemInfo();
+        setInterval(fetchSystemInfo, 30000);
+
+        // ========== 当前用户（决定能否删除、消息归属显示） ==========
+        const ME = { id: null, username: '', is_admin: false };
+
+        // ========== 公开发送 / 仅自己可见 ==========
+        const visBtn = document.getElementById('visBtn');
+
+        function currentVisibility() {
+            return visBtn && visBtn.classList.contains('on') ? 'private' : 'public';
+        }
+
+        if (visBtn) {
+            visBtn.addEventListener('click', function () {
+                const on = visBtn.classList.toggle('on');
+                visBtn.textContent = on ? '仅自己' : '公开';
+                visBtn.title = on
+                    ? '当前：仅自己可见（普通成员看不到，管理员能看到）'
+                    : '点击切换：公开发送 / 仅自己可见';
+            });
+        }
+
+        // 先确认身份再连 WS，避免历史消息先渲染出来时权限还没拿到
+        fetch('/api/auth/me', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                if (j && j.username) {
+                    ME.id = j.id;
+                    ME.username = j.username;
+                    ME.is_admin = !!j.is_admin;
+                }
+                // 普通成员看不到「清空」「批量设置」入口
+                const cb = document.getElementById('clearBtn');
+                if (cb) cb.hidden = !ME.is_admin;
+                const mb = document.getElementById('menuBulk');
+                if (mb) mb.hidden = !ME.is_admin;
+            })
+            .catch(function () { })
+            .then(function () {
+                connectWebSocket();
+            });
+
+        // ========== 搜索事件绑定 ==========
+        const searchBtn = document.getElementById('searchBtn');
+        const searchInput = document.getElementById('searchInput');
+        const searchClose = document.getElementById('searchClose');
+
+        searchBtn.addEventListener('click', () => {
+            if (isSearchMode) {
+                closeSearch();
+            } else {
+                openSearch();
+            }
+        });
+
+        searchClose.addEventListener('click', closeSearch);
+
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                performSearch(e.target.value);
+            }, 300);
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSearch();
+        });
+
+        // ---------- 清空全部（仅管理员，已废除固定密码） ----------
+        const clearBtn = document.getElementById('clearBtn');
+
+        clearBtn.addEventListener('click', async () => {
+            if (!ME.is_admin) {
+                alert('只有管理员可以清空历史记录');
+                return;
+            }
+
+            const ok = await confirmAction(
+                '清除所有历史记录',
+                '所有消息和文件都会被删除，无法恢复。',
+                '确认清除'
+            );
+            if (!ok) return;
+
+            try {
+                const res = await fetch('/api/clear', { method: 'DELETE' });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    alert('清除失败：' + (err.detail || res.status));
+                }
+            } catch (e) {
+                alert('清除失败：网络错误');
+            }
+        });
+        // ---------- 批量设置可见性（仅管理员） ----------
+        (function initBulk() {
+            const bar = document.getElementById('bulkBar');
+            const countEl = document.getElementById('bulkCount');
+            const btnPublic = document.getElementById('bulkPublic');
+            const btnPrivate = document.getElementById('bulkPrivate');
+            const btnExit = document.getElementById('bulkExit');
+            const menuBulk = document.getElementById('menuBulk');
+            const menuBox = document.getElementById('userMenu');
+
+            let bulkOn = false;
+
+            function selectedEls() {
+                return Array.prototype.slice.call(
+                    messagesContainer.querySelectorAll('.message.bulk-selected')
+                );
+            }
+
+            function refreshCount() {
+                const n = selectedEls().length;
+                countEl.textContent = '已选 ' + n + ' 条';
+                btnPublic.disabled = n === 0;
+                btnPrivate.disabled = n === 0;
+            }
+
+            function enter() {
+                bulkOn = true;
+                document.body.classList.add('bulk-on');
+                refreshCount();
+            }
+
+            function exit() {
+                bulkOn = false;
+                document.body.classList.remove('bulk-on');
+                selectedEls().forEach(function (el) {
+                    el.classList.remove('bulk-selected');
+                });
+                refreshCount();
+            }
+
+            menuBulk.addEventListener('click', function () {
+                menuBox.style.display = 'none';
+                if (bulkOn) { exit(); } else { enter(); }
+            });
+
+            btnExit.addEventListener('click', exit);
+
+            // 批量模式下点消息即勾选；capture 阶段拦掉图片灯箱和文件链接
+            messagesContainer.addEventListener('click', function (e) {
+                if (!bulkOn) return;
+                const el = e.target.closest ? e.target.closest('.message') : null;
+                if (!el) return;
+                e.preventDefault();
+                e.stopPropagation();
+                el.classList.toggle('bulk-selected');
+                refreshCount();
+            }, true);
+
+            async function applyBulk(vis) {
+                const els = selectedEls();
+                if (!els.length) return;
+
+                if (vis === 'private') {
+                    const ok = await confirmAction(
+                        '设为仅自己可见',
+                        '选中的 ' + els.length + ' 条消息之后只有你和管理员能看到。',
+                        '确认'
+                    );
+                    if (!ok) return;
+                }
+
+                const ids = els.map(function (el) {
+                    return Number(el.dataset.id);
+                }).filter(function (n) { return n > 0; });
+                if (!ids.length) return;
+
+                try {
+                    await postVisibility(ids, vis);
+                    els.forEach(function (el) {
+                        applyVisibility(el, vis);
+                        el.classList.remove('bulk-selected');
+                    });
+                    refreshCount();
+                } catch (err) {
+                    alert('修改失败：' + err.message);
+                }
+            }
+
+            btnPublic.addEventListener('click', function () { applyBulk('public'); });
+            btnPrivate.addEventListener('click', function () { applyBulk('private'); });
+        })();
+
+        // ---------- 账号 / 配对码 / 邀请码 ----------
+        (function initAccount() {
+            const userBtn = document.getElementById('userBtn');
+            const userNameEl = document.getElementById('userName');
+            const userMenu = document.getElementById('userMenu');
+            const menuTitle = document.getElementById('menuTitle');
+            const menuSub = document.getElementById('menuSub');
+            const menuPair = document.getElementById('menuPair');
+            const menuInvite = document.getElementById('menuInvite');
+            const menuLogout = document.getElementById('menuLogout');
+
+            const pairModal = document.getElementById('pairModal');
+            const pairCode = document.getElementById('pairCode');
+            const pairMeta = document.getElementById('pairMeta');
+            const pairNew = document.getElementById('pairNew');
+            const pairClose = document.getElementById('pairClose');
+
+            const inviteModal = document.getElementById('inviteModal');
+            const inviteValue = document.getElementById('inviteValue');
+            const inviteInput = document.getElementById('inviteInput');
+            const inviteSave = document.getElementById('inviteSave');
+            const inviteClose = document.getElementById('inviteClose');
+
+            let pairTimer = null;
+
+            function stopPairTimer() {
+                if (pairTimer) {
+                    clearInterval(pairTimer);
+                    pairTimer = null;
+                }
+            }
+
+            fetch('/api/auth/me', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    if (!j || !j.username) return;
+                    userNameEl.textContent = j.username;
+                    menuTitle.textContent = j.username;
+                    menuSub.textContent = j.is_admin ? '管理员' : '普通成员';
+                    menuInvite.hidden = !j.is_admin;
+                })
+                .catch(function () { });
+
+            function showMenu() {
+                userMenu.style.display = 'flex';
+            }
+
+            userBtn.addEventListener('click', showMenu);
+
+            userMenu.addEventListener('click', function (e) {
+                if (e.target === userMenu) userMenu.style.display = 'none';
+            });
+
+            menuLogout.addEventListener('click', function () {
+                fetch('/api/auth/logout', { method: 'POST' }).finally(function () {
+                    location.href = '/login';
+                });
+            });
+
+            menuPair.addEventListener('click', function () {
+                userMenu.style.display = 'none';
+                pairModal.style.display = 'flex';
+                requestPair();
+            });
+
+            function requestPair() {
+                stopPairTimer();
+                pairCode.querySelectorAll('span').forEach(function (s) { s.textContent = '·'; });
+                pairMeta.textContent = '生成中…';
+                fetch('/api/auth/pair', { method: 'POST' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) {
+                        if (!j || !j.code) {
+                            pairMeta.textContent = (j && j.error) || '生成失败';
+                            return;
+                        }
+                        const digits = String(j.code).split('');
+                        pairCode.querySelectorAll('span').forEach(function (s, i) {
+                            s.textContent = digits[i] || '';
+                        });
+                        let left = j.expires_in || 120;
+                        pairMeta.textContent = left + ' 秒内有效';
+                        pairTimer = setInterval(function () {
+                            left -= 1;
+                            if (left <= 0) {
+                                stopPairTimer();
+                                pairMeta.textContent = '已过期，点「重新生成」';
+                                return;
+                            }
+                            pairMeta.textContent = left + ' 秒内有效';
+                        }, 1000);
+                    })
+                    .catch(function () { pairMeta.textContent = '网络错误'; });
+            }
+
+            pairNew.addEventListener('click', requestPair);
+
+            function closePair() {
+                pairModal.style.display = 'none';
+                stopPairTimer();
+            }
+
+            pairClose.addEventListener('click', closePair);
+            pairModal.addEventListener('click', function (e) {
+                if (e.target === pairModal) closePair();
+            });
+
+            menuInvite.addEventListener('click', function () {
+                userMenu.style.display = 'none';
+                inviteModal.style.display = 'flex';
+                inviteValue.textContent = '——';
+                inviteInput.value = '';
+                inviteInput.placeholder = '新邀请码，6-32 位字母或数字';
+                fetch('/api/admin/invite')
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) {
+                        if (j && j.code) inviteValue.textContent = j.code;
+                        else if (j && j.error) inviteValue.textContent = j.error;
+                    })
+                    .catch(function () { });
+            });
+
+            inviteSave.addEventListener('click', function () {
+                const code = inviteInput.value.trim().toUpperCase();
+                if (!code) { inviteInput.focus(); return; }
+                inviteSave.disabled = true;
+                fetch('/api/admin/invite', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code })
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) {
+                        if (j && j.ok) {
+                            inviteValue.textContent = j.code;
+                            inviteInput.value = '';
+                            inviteInput.placeholder = '已更新';
+                        } else {
+                            inviteInput.value = '';
+                            inviteInput.placeholder = (j && j.error) || '保存失败';
+                        }
+                    })
+                    .catch(function () { inviteInput.placeholder = '网络错误'; })
+                    .finally(function () { inviteSave.disabled = false; });
+            });
+
+            inviteClose.addEventListener('click', function () {
+                inviteModal.style.display = 'none';
+            });
+            inviteModal.addEventListener('click', function (e) {
+                if (e.target === inviteModal) inviteModal.style.display = 'none';
+            });
+        })();
+
+        // ---------- 免登录分享链接 ----------
+        let shareTargetMsg = null;
+
+        function openShareModal(msg) {
+            shareTargetMsg = msg;
+            const label = msg.file_name
+                || (msg.type === 'text' || msg.message_type === 'text' ? '一条文字消息' : msg.file_path)
+                || '这条消息';
+            document.getElementById('shareFile').textContent = label;
+            document.getElementById('sharePick').hidden = false;
+            document.getElementById('shareResult').hidden = true;
+            document.getElementById('shareUrl').textContent = '——';
+            document.getElementById('shareMeta').textContent = '';
+            const copyBtn = document.getElementById('shareCopy');
+            copyBtn.hidden = true;
+            copyBtn.textContent = '复制链接';
+            document.getElementById('shareModal').style.display = 'flex';
+        }
+
+        (function initShare() {
+            const modal = document.getElementById('shareModal');
+            const pick = document.getElementById('sharePick');
+            const result = document.getElementById('shareResult');
+            const urlEl = document.getElementById('shareUrl');
+            const metaEl = document.getElementById('shareMeta');
+            const copyBtn = document.getElementById('shareCopy');
+
+            function closeShare() {
+                modal.style.display = 'none';
+            }
+
+            document.getElementById('shareClose').addEventListener('click', closeShare);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeShare();
+            });
+
+            function fallbackCopy(text, done) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.top = '-1000px';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    if (document.execCommand('copy')) done();
+                } catch (err) { /* 忽略，用户可手动选中 */ }
+                document.body.removeChild(ta);
+            }
+
+            function requestShare(once) {
+                if (!shareTargetMsg || shareTargetMsg.id === undefined || shareTargetMsg.id === null) return;
+                pick.hidden = true;
+                result.hidden = false;
+                urlEl.textContent = '——';
+                metaEl.textContent = '生成中…';
+                fetch('/api/share', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message_id: shareTargetMsg.id, once: !!once })
+                })
+                    .then((r) => r.json())
+                    .then((j) => {
+                        if (!j || !j.url) {
+                            metaEl.textContent = (j && j.error) || '生成失败';
+                            pick.hidden = false;
+                            result.hidden = true;
+                            return;
+                        }
+                        urlEl.textContent = location.origin + j.url;
+                        metaEl.textContent = once
+                            ? '一次性：谁先打开一次，链接立刻作废'
+                            : '24 小时内可重复打开，过期自动失效';
+                        copyBtn.hidden = false;
+                    })
+                    .catch(() => {
+                        metaEl.textContent = '网络错误，服务是不是重启了';
+                        pick.hidden = false;
+                    });
+            }
+
+            document.getElementById('share24').addEventListener('click', () => requestShare(false));
+            document.getElementById('shareOnce').addEventListener('click', () => requestShare(true));
+
+            copyBtn.addEventListener('click', () => {
+                const text = urlEl.textContent || '';
+                const done = () => {
+                    copyBtn.textContent = '已复制';
+                    setTimeout(() => { copyBtn.textContent = '复制链接'; }, 1500);
+                };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+                } else {
+                    fallbackCopy(text, done);
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>
