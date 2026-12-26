@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#151515">
+    <title>注册 · ChatBox</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+    <link rel="manifest" href="/static/manifest.json">
+    <style>
+        :root {
+            --bg: #e9e7e2;
+            --surface: #f8f7f4;
+            --ink: #151515;
+            --muted: #77756f;
+            --line: #d7d4cd;
+            --line-strong: #bcb8ae;
+            --accent: #e8ff61;
+            --danger: #e15b4a;
+            --success: #3f7a35;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 24px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink);
+            background:
+                linear-gradient(rgba(21, 21, 21, .035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(21, 21, 21, .035) 1px, transparent 1px),
+                var(--bg);
+            background-size: 32px 32px;
+            font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            letter-spacing: -0.01em;
+        }
+
+        .card {
+            width: min(100%, 460px);
+            background: var(--surface);
+            border: 1px solid #242424;
+            box-shadow: 0 18px 50px rgba(20, 20, 18, .10);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 20px;
+            background: var(--ink);
+            color: #fff;
+            border-bottom: 1px solid #000;
+        }
+
+        .brand {
+            display: flex;
+            align-items: baseline;
+            gap: 9px;
+        }
+
+        .brand h1 {
+            font-size: 17px;
+            font-weight: 760;
+            letter-spacing: -.03em;
+        }
+
+        .brand span {
+            font-size: 9.5px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .45);
+        }
+
+        .secure {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            color: rgba(255, 255, 255, .55);
+        }
+
+        main {
+            padding: 26px 22px 22px;
+        }
+
+        .kicker {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            font-size: 21px;
+            font-weight: 760;
+            letter-spacing: -.03em;
+            margin-bottom: 4px;
+        }
+
+        .sub {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+
+        .notice {
+            margin-bottom: 16px;
+            padding: 10px 12px;
+            background: #f2f1ea;
+            border-left: 3px solid var(--ink);
+            font-size: 11.5px;
+            line-height: 1.7;
+            color: #4a4944;
+        }
+
+        label.field-label {
+            display: block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .12em;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        input[type=text],
+        input[type=password] {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--line-strong);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input[type=text]:focus,
+        input[type=password]:focus {
+            border-color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(21, 21, 21, .08);
+        }
+
+        input.invite {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+        }
+
+        button.primary {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--ink);
+            border-radius: 6px;
+            background: var(--accent);
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+
+        button.primary:hover {
+            background: #dcf24f;
+        }
+
+        button.primary:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .msg {
+            margin-top: 13px;
+            min-height: 17px;
+            font-size: 12.5px;
+            color: var(--danger);
+        }
+
+        .msg.ok {
+            color: var(--success);
+        }
+
+        .foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .foot a {
+            color: var(--ink);
+            font-weight: 700;
+            text-decoration: none;
+            border-bottom: 1px solid var(--ink);
+            padding-bottom: 1px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 420px) {
+            .card-header {
+                padding: 13px 16px;
+            }
+
+            main {
+                padding: 22px 16px 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="card-header">
+            <div class="brand">
+                <h1>ChatBox</h1><span>Local transfer</span>
+            </div>
+            <div class="secure">SECURE</div>
+        </div>
+
+        <main>
+            <div class="kicker">ACCESS / REGISTER</div>
+            <h2>创建账号</h2>
+            <div class="sub" id="pageSub">填好就能直接用，之后 30 天免密码</div>
+
+            <div class="notice" id="firstNotice" hidden>
+                这是第一次使用。你创建的账号将自动成为<b>管理员</b>，之后别人注册需要邀请码。
+            </div>
+
+            <form id="regForm" autocomplete="on">
+                <label class="field-label" for="username">USERNAME</label>
+                <input type="text" id="username" autocomplete="username" autocapitalize="none" spellcheck="false"
+                    placeholder="2-20 位，支持中文" required>
+
+                <label class="field-label" for="password">PASSWORD</label>
+                <input type="password" id="password" autocomplete="new-password" placeholder="至少 8 位，别全是数字"
+                    required>
+
+                <label class="field-label" for="password2">CONFIRM</label>
+                <input type="password" id="password2" autocomplete="new-password" placeholder="再输一次" required>
+
+                <div id="inviteWrap" hidden>
+                    <label class="field-label" for="invite">INVITE CODE</label>
+                    <input type="text" id="invite" class="invite" autocomplete="off" spellcheck="false"
+                        placeholder="向管理员要 8 位邀请码">
+                </div>
+
+                <button class="primary" type="submit" style="margin-top:4px;">创建并登录</button>
+            </form>
+
+            <div class="msg" id="msg"></div>
+
+            <div class="foot">
+                <span>已经有账号了？</span>
+                <a href="/login">去登录</a>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            var form = document.getElementById('regForm');
+            var msg = document.getElementById('msg');
+            var btn = form.querySelector('button.primary');
+            var inviteWrap = document.getElementById('inviteWrap');
+            var firstNotice = document.getElementById('firstNotice');
+            var pageSub = document.getElementById('pageSub');
+            var isFirst = false;
+
+            function setMsg(text, ok) {
+                msg.textContent = text || '';
+                msg.className = 'msg' + (ok ? ' ok' : '');
+            }
+
+            fetch('/api/auth/register-info', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    isFirst = !!j.first;
+                    inviteWrap.hidden = isFirst;
+                    firstNotice.hidden = !isFirst;
+                    if (isFirst) pageSub.textContent = '第一个账号自动成为管理员';
+                })
+                .catch(function () { });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var username = document.getElementById('username').value.trim();
+                var password = document.getElementById('password').value;
+                var password2 = document.getElementById('password2').value;
+                var invite = document.getElementById('invite').value.trim();
+
+                if (!username || !password) {
+                    setMsg('账号和密码都要填');
+                    return;
+                }
+                if (password !== password2) {
+                    setMsg('两次输入的密码不一样');
+                    return;
+                }
+                if (!isFirst && !invite) {
+                    setMsg('请填写邀请码');
+                    return;
+                }
+
+                btn.disabled = true;
+                setMsg('创建中…', true);
+                fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username, password: password, invite: invite })
+                })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (res.ok && res.j.ok) {
+                            setMsg('创建成功，正在进入…', true);
+                            location.replace('/');
+                        } else {
+                            setMsg((res.j && res.j.error) || '注册失败');
+                            btn.disabled = false;
+                        }
+                    })
+                    .catch(function () {
+                        setMsg('网络错误，检查是否连的是家里 WiFi');
+                        btn.disabled = false;
+                    });
+            });
+
+            document.getElementById('username').focus();
+        })();
+    </script>
+</body>
+
+</html>
