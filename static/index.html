@@ -1099,6 +1099,77 @@
             filter: brightness(.96);
         }
 
+        .btn-ok {
+            border: 1px solid var(--ink);
+            background: var(--accent);
+            color: var(--accent-ink);
+        }
+
+        .btn-ok:hover {
+            filter: brightness(.96);
+        }
+
+        /* 粘贴上传确认 */
+        .paste-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 42vh;
+            margin-bottom: 18px;
+            overflow-y: auto;
+        }
+
+        .paste-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border: 1px solid var(--line);
+            background: var(--surface-strong);
+        }
+
+        .paste-thumb {
+            flex: none;
+            display: block;
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border: 1px solid var(--line-strong);
+            background: var(--bg);
+        }
+
+        .paste-thumb-ph {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border: 1px solid var(--line-strong);
+            background: var(--bg);
+            font-size: 8px;
+            letter-spacing: .08em;
+            color: var(--muted);
+        }
+
+        .paste-meta {
+            min-width: 0;
+        }
+
+        .paste-name {
+            overflow: hidden;
+            font-size: 12px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .paste-size {
+            margin-top: 2px;
+            font-size: 10px;
+            letter-spacing: .06em;
+            color: var(--muted);
+        }
+
         ::-webkit-scrollbar {
             width: 9px;
         }
@@ -1570,6 +1641,18 @@
             <div class="confirm-btns">
                 <button class="btn-cancel" id="delCancel" type="button">取消</button>
                 <button class="btn-confirm-del" id="delOk" type="button">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pasteConfirm" class="confirm-overlay">
+        <div class="confirm-box">
+            <h3>从剪贴板上传</h3>
+            <p id="pasteDesc">检测到 1 个文件</p>
+            <div class="paste-list" id="pasteList"></div>
+            <div class="confirm-btns">
+                <button class="btn-cancel" id="pasteCancel" type="button">取消</button>
+                <button class="btn-ok" id="pasteOk" type="button">上传</button>
             </div>
         </div>
     </div>
@@ -2309,26 +2392,31 @@
                 }
             };
 
-            xhr.onload = () => {
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    // 上传成功，后端会通过 WS 推送真实消息，移除进度条
-                    loadingDiv.remove();
-                    checkEmptyMessages();
-                } else {
-                    let errMsg = '上传失败';
-                    try {
-                        const err = JSON.parse(xhr.responseText);
-                        if (err.detail) errMsg = err.detail;
-                    } catch (e) { }
-                    showUploadError(loadingDiv, file.name, errMsg);
-                }
-            };
+            return new Promise(function (resolve) {
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        // 上传成功，后端会通过 WS 推送真实消息，移除进度条
+                        loadingDiv.remove();
+                        checkEmptyMessages();
+                        resolve(true);
+                    } else {
+                        let errMsg = '上传失败';
+                        try {
+                            const err = JSON.parse(xhr.responseText);
+                            if (err.detail) errMsg = err.detail;
+                        } catch (e) { }
+                        showUploadError(loadingDiv, file.name, errMsg);
+                        resolve(false);
+                    }
+                };
 
-            xhr.onerror = () => {
-                showUploadError(loadingDiv, file.name, '网络错误');
-            };
+                xhr.onerror = () => {
+                    showUploadError(loadingDiv, file.name, '网络错误');
+                    resolve(false);
+                };
 
-            xhr.send(formData);
+                xhr.send(formData);
+            });
         }
 
         function showUploadError(loadingDiv, filename, errMsg) {
@@ -2463,6 +2551,239 @@
         dropZone.addEventListener('click', () => {
             fileInput.click();
         });
+
+        // ---------- 剪贴板粘贴上传 ----------
+        const pasteModal = document.getElementById('pasteConfirm');
+        const pasteListEl = document.getElementById('pasteList');
+        const pasteDescEl = document.getElementById('pasteDesc');
+        const pasteOkEl = document.getElementById('pasteOk');
+        const pasteCancelEl = document.getElementById('pasteCancel');
+
+        const PASTE_EXT_OK = ['.jpg', '.jpeg', '.png', '.gif', '.pdf', '.doc', '.docx', '.txt', '.zip', '.rar', '.mp4', '.mp3', '.xlsx', '.xls'];
+        const PASTE_IMG_EXT = ['.jpg', '.jpeg', '.png', '.gif'];
+
+        let pasteObjectUrls = [];
+        let lastClipboardHandled = 0;
+        let clipboardBusy = false;
+
+        function pasteExt(name) {
+            const s = String(name || '');
+            const i = s.lastIndexOf('.');
+            return i === -1 ? '' : s.slice(i).toLowerCase();
+        }
+
+        function pasteStamp() {
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, '0');
+            return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-'
+                + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+        }
+
+        // 从 ClipboardEvent 的 DataTransfer 收集文件，按 名字+大小+类型 去重
+        function collectClipboardFiles(dt) {
+            if (!dt) return [];
+            const out = [];
+            const seen = {};
+            function push(f) {
+                if (!f || !f.size) return;
+                const key = (f.name || '') + '|' + f.size + '|' + (f.type || '');
+                if (seen[key]) return;
+                seen[key] = 1;
+                out.push(f);
+            }
+            if (dt.items) {
+                for (let i = 0; i < dt.items.length; i++) {
+                    const it = dt.items[i];
+                    if (it && it.kind === 'file') push(it.getAsFile());
+                }
+            }
+            if (dt.files) {
+                for (let i = 0; i < dt.files.length; i++) push(dt.files[i]);
+            }
+            return out;
+        }
+
+        // iOS 上粘贴照片时事件里常没有 file，图片被塞进 text/html 的 data URI，这里兜底解出来
+        function fileFromHtmlImg(html) {
+            if (!html) return null;
+            const tag = /<img[^>]+src\s*=\s*["']([^"']+)["']/i.exec(html);
+            if (!tag) return null;
+            const m = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(tag[1]);
+            if (!m) return null;
+            try {
+                const bin = atob(m[2].replace(/\s+/g, ''));
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const ext = m[1].split('/')[1].replace('jpeg', 'jpg');
+                return new File([bytes], 'clipboard-' + pasteStamp() + '.' + ext, { type: m[1] });
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // 确认弹层，返回 Promise<boolean>
+        function confirmPasteUpload(files) {            pasteObjectUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+            pasteObjectUrls = [];
+            pasteListEl.innerHTML = '';
+
+            files.forEach(function (f) {
+                const row = document.createElement('div');
+                row.className = 'paste-item';
+
+                const ext = pasteExt(f.name);
+                if (PASTE_IMG_EXT.indexOf(ext) !== -1) {
+                    const img = document.createElement('img');
+                    img.className = 'paste-thumb';
+                    const url = URL.createObjectURL(f);
+                    pasteObjectUrls.push(url);
+                    img.src = url;
+                    row.appendChild(img);
+                } else {
+                    const ph = document.createElement('div');
+                    ph.className = 'paste-thumb-ph';
+                    ph.textContent = (ext.replace('.', '') || 'FILE').toUpperCase();
+                    row.appendChild(ph);
+                }
+
+                const meta = document.createElement('div');
+                meta.className = 'paste-meta';
+                const nm = document.createElement('div');
+                nm.className = 'paste-name';
+                nm.textContent = f.name;
+                const sz = document.createElement('div');
+                sz.className = 'paste-size';
+                sz.textContent = formatSize(f.size);
+                meta.appendChild(nm);
+                meta.appendChild(sz);
+                row.appendChild(meta);
+
+                pasteListEl.appendChild(row);
+            });
+
+            const vis = currentVisibility() === 'private' ? '私有（仅自己可见）' : '公开';
+            pasteDescEl.textContent = '检测到 ' + files.length + ' 个文件，将按当前「' + vis + '」上传。';
+            pasteModal.style.display = 'flex';
+
+            return new Promise(function (resolve) {
+                function cleanup() {
+                    pasteModal.style.display = 'none';
+                    pasteOkEl.removeEventListener('click', onOk);
+                    pasteCancelEl.removeEventListener('click', onCancel);
+                    pasteModal.removeEventListener('click', onBackdrop);
+                    document.removeEventListener('keydown', onKey);
+                }
+                function onOk() { cleanup(); resolve(true); }
+                function onCancel() { cleanup(); resolve(false); }
+                function onBackdrop(e) { if (e.target === pasteModal) onCancel(); }
+                function onKey(e) { if (e.key === 'Escape') onCancel(); }
+
+                pasteOkEl.addEventListener('click', onOk);
+                pasteCancelEl.addEventListener('click', onCancel);
+                pasteModal.addEventListener('click', onBackdrop);
+                document.addEventListener('keydown', onKey);
+            });
+        }
+
+        // 过滤扩展名 → 确认 → 依次上传
+        async function handlePastedFiles(files) {
+            const usable = [];
+            const bad = [];
+            files.forEach(function (f) {
+                if (PASTE_EXT_OK.indexOf(pasteExt(f.name)) === -1) bad.push(f.name);
+                else usable.push(f);
+            });
+
+            if (!usable.length) {
+                alert('剪贴板里的文件类型不支持上传：' + bad.join('、'));
+                return;
+            }
+
+            if (bad.length) {
+                const go = await confirmAction(
+                    '有文件会被跳过',
+                    bad.length + ' 个文件不在上传白名单里：' + bad.join('、'),
+                    '继续上传其余'
+                );
+                if (!go) return;
+            }
+
+            if (!await confirmPasteUpload(usable)) return;
+
+            for (let i = 0; i < usable.length; i++) {
+                await uploadFile(usable[i]);
+            }
+        }
+
+        // 主动读剪贴板：只取第一个图片（手机长按用）
+        async function readClipboardOnce() {
+            if (clipboardBusy) return;
+            if (!navigator.clipboard || !navigator.clipboard.read) return;
+            if (pasteModal.style.display === 'flex') return;
+
+            clipboardBusy = true;
+            try {
+                const items = await navigator.clipboard.read();
+                const picked = [];
+                for (let i = 0; i < items.length; i++) {
+                    const it = items[i];
+                    const types = (it.types || []).slice();
+                    const imgType = types.filter(function (t) { return t.indexOf('image/') === 0; })[0];
+                    if (!imgType) continue;
+                    const blob = await it.getType(imgType);
+                    const ext = imgType.split('/')[1].replace('jpeg', 'jpg');
+                    picked.push(new File([blob], 'clipboard-' + pasteStamp() + '.' + ext, { type: imgType }));
+                    break;
+                }
+                if (!picked.length) return;
+                lastClipboardHandled = Date.now();
+                await handlePastedFiles(picked);
+            } catch (err) {
+                // 没权限 / 手势失效：静默退回系统「粘贴」菜单
+            } finally {
+                clipboardBusy = false;
+            }
+        }
+
+        // 通用：粘贴事件（PC 的 Ctrl+V，手机长按 → 粘贴）
+        document.addEventListener('paste', function (e) {
+            if (pasteModal.style.display === 'flex') {
+                e.preventDefault();
+                return;
+            }
+
+            const dt = e.clipboardData;
+            const txt = dt ? dt.getData('text/plain') : '';
+            if (txt && txt.trim()) return;   // 带文字的一律放行，交给浏览器默认粘贴
+
+            const files = collectClipboardFiles(dt);
+            let list = files;
+            if (!list.length && dt) {
+                // iOS 兜底：图片藏在 text/html 的 data URI 里
+                const one = fileFromHtmlImg(dt.getData('text/html'));
+                if (one) list = [one];
+            }
+            if (!list.length) return;        // 纯文本或空剪贴板
+
+            e.preventDefault();
+            if (Date.now() - lastClipboardHandled < 1200) return;
+            lastClipboardHandled = Date.now();
+            handlePastedFiles(list);
+        });
+
+        // 手机：长按输入框 550ms 以上，主动读剪贴板里的第一张图
+        let pressStartAt = 0;
+        messageInput.addEventListener('touchstart', function () {
+            pressStartAt = Date.now();
+        }, { passive: true });
+        messageInput.addEventListener('touchend', function () {
+            if (!pressStartAt) return;
+            const held = Date.now() - pressStartAt;
+            pressStartAt = 0;
+            if (held >= 550) readClipboardOnce();
+        }, { passive: true });
+        messageInput.addEventListener('touchcancel', function () {
+            pressStartAt = 0;
+        }, { passive: true });
 
         modalClose.addEventListener('click', hideImage);
         imageModal.addEventListener('click', (e) => {
